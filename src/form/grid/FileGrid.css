@@ -76,11 +76,6 @@
     opacity: 1;
 }
 
-.fileGrid a:hover {
-    margin: 0;
-    padding: 0;
-}
-
 .fileGrid a.fileLink:hover {
     background: none;
 }

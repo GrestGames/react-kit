@@ -34,10 +34,10 @@ a {
     color: inherit;
 }
 
+/* No padding: a link that is a flex item would grow its row on hover. */
 a:hover {
     background-color: var(--rk-hover-overlay);
     border-radius: var(--rk-radius-sm);
-    padding: 2px 0 2px 0;
 }
 
 ul {
