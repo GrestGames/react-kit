@@ -3,7 +3,6 @@ import { Tabs } from '@grest-ts/react';
 export default function TabsBasic() {
   return (
     <Tabs
-      urlKey="demo-tab"
       defaultTab="overview"
       tabs={[
         {

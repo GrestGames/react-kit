@@ -10,6 +10,7 @@ import {Form} from "../Form";
 import {useNarrowerThan} from "../../responsive/useResponsive";
 import {GridListRows, GridListSlot, GridListToolbar, isEmpty as isEmptyValue, rowHandlers} from "./GridList";
 import {ButtonAppearanceContext} from "../buttons/buttonAppearance";
+import {queryPairs} from "../../router/Router";
 import {ToolTip} from "../../mini/ToolTip";
 
 type FilterState<Q> = Q & GridQuery;
@@ -573,34 +574,18 @@ function updateUrl(urlKey: string, filter: GridQuery): void {
             }
         }
     }
-    const url = new URL(window.location.href);
-    const existing: string[] = []
-    url.searchParams.forEach((value, name) => {
-        if (name.substring(0, urlKey.length) === urlKey) {
-            existing.push(name);
-        }
-    });
-    existing.forEach((name) => {
-        url.searchParams.delete(name)
-    })
-    values.forEach((value) => {
-        url.searchParams.set(value[0], value[1]);
-    })
-    window.history.replaceState({path: url.toString()}, '', url.toString());
+    rewriteQuery(urlKey, values);
 }
 
 function cleanUrl(urlKey: string) {
-    const url = new URL(window.location.href);
-    const deleteKeys: string[] = [];
+    rewriteQuery(urlKey, []);
+}
 
-    url.searchParams.forEach((value, name) => {
-        const namePart = name.split(".");
-        if (namePart.length === 2 && namePart[0] === urlKey) {
-            deleteKeys.push(name)
-        }
-    })
-    deleteKeys.forEach((name) => {
-        url.searchParams.delete(name)
-    })
-    window.history.replaceState({path: url.toString()}, '', url.toString());
+/** Replaces the grid's own `<urlKey>.<field>` params, keeping the rest as raw pairs: re-serializing it all would
+ *  rewrite the router's bare panel keys and `/` segments. */
+function rewriteQuery(urlKey: string, add: [string, string][]) {
+    const pairs = queryPairs(window.location.search).filter(({key}) => !key.startsWith(urlKey + ".")).map(p => p.raw);
+    for (const [name, value] of add) pairs.push(`${encodeURIComponent(name)}=${encodeURIComponent(value)}`);
+    const url = window.location.pathname + (pairs.length ? "?" + pairs.join("&") : "") + window.location.hash;
+    window.history.replaceState({path: url}, "", url);
 }

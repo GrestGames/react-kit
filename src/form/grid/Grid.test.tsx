@@ -163,6 +163,28 @@ describe("Grid tracker ops", () => {
     });
 });
 
+describe("Grid URL", () => {
+    it("removing its filter params on unmount leaves the router's panels as they were", async () => {
+        window.history.replaceState({}, "", "/org/acme?a&c=1/x:y&grid.name=Al");
+        const g = setup(rows);
+        await waitFor(() => expect(g.load).toHaveBeenCalled());
+        g.view.unmount();
+        expect(window.location.pathname + window.location.search).toBe("/org/acme?a&c=1/x:y");
+        window.history.replaceState({}, "", "/");
+    });
+
+    it("a filter change replaces only its own params, not a param that merely starts with its key", async () => {
+        window.history.replaceState({}, "", "/org/acme?gridView=1&c=1/x&grid.name=Al");
+        const g = setupPaged(twoThenOne());
+        await waitFor(() => expect(g.names()).toEqual(["Alpha", "Beta"]));
+        await act(async () => { g.sortByName() });
+        await waitFor(() => expect(window.location.search).toMatch(/grid\.orderBy=/));
+        expect(window.location.search).toMatch(/^\?gridView=1&c=1\/x&/);
+        g.view.unmount();
+        window.history.replaceState({}, "", "/");
+    });
+});
+
 /** Loader over fixed pages: a page's `nextCursor` is the index of the page it hands out next,
  *  and a call with no cursor is always the first page. */
 const pagedLoad = (pages: {rows: Row[], nextCursor?: string}[]) =>

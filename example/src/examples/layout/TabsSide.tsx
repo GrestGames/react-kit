@@ -3,7 +3,6 @@ import { Tabs } from '@grest-ts/react';
 export default function TabsSide() {
   return (
     <Tabs
-      urlKey="demo-side-tab"
       defaultTab="general"
       layout="side"
       tabs={[

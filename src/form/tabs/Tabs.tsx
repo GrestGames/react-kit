@@ -1,5 +1,5 @@
 import {Fragment, KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, useRef, useState} from "react";
-import {useRouter, useRouteKey} from "../../router";
+import {RouteSlotContext, useRouter, useRouteSlot, type RouteSlot} from "../../router";
 import {useIsMobile} from "../../responsive/useResponsive";
 import {IconButton} from "../buttons/IconButton";
 import "./Tabs.css"
@@ -7,10 +7,14 @@ import "./Tabs.css"
 /** The side layout gets a filter box above this many visible tabs. */
 const SEARCH_FROM = 15;
 
+/** Inside a router panel the selection is the panel's next URL segment (`?user=id/tab/nestedTab`);
+ *  elsewhere it's local state. */
 export interface Props {
-    urlKey: string;
     tabs: Tab[]
     defaultTab?: string;
+    /** Its own URL param instead: `<panel>.<urlKey>` inside a panel (dropped when it closes), `urlKey` elsewhere. For
+     *  Tabs side by side in one panel, which would otherwise share a segment, or for a page's Tabs to deep-link. */
+    urlKey?: string;
     /** "side": a compact left nav with `group` headings and the selected tab's title above its body.
      *  On mobile it drills down instead: the nav full-width until a tab is picked, then that tab with a back row. */
     layout?: "top" | "side";
@@ -31,9 +35,10 @@ export interface Tab {
     body: () => ReactNode | ReactNode[];
 }
 
-export function Tabs({urlKey, tabs, defaultTab = "", layout = "top"}: Props) {
+export function Tabs({tabs, defaultTab = "", layout = "top", urlKey}: Props) {
     const {router} = useRouter();
-    const routeKey = useRouteKey();
+    const slot = useRouteSlot();
+    const [localTab, setLocalTab] = useState<string>();
     const [ready, setReady] = useState(false);
     const [filter, setFilter] = useState("");
     const baseId = useId();
@@ -43,14 +48,6 @@ export function Tabs({urlKey, tabs, defaultTab = "", layout = "top"}: Props) {
     // The section opened from the mobile list and the history depth it was pushed at:
     // Back pops that entry (if still on top) and refocuses the section's row.
     const openedFrom = useRef<{key: string, depth: number} | undefined>(undefined);
-
-    // Scope this tab's url param to the route it lives under (e.g. a popup), so
-    // closing that route also clears the tab param instead of orphaning it.
-    useEffect(() => {
-        if (!routeKey) return undefined;
-        router.registerChildParam(routeKey, urlKey);
-        return () => router.unregisterChildParam(routeKey, urlKey);
-    }, [router, routeKey, urlKey]);
 
     const tabsMap = new Map<string, Tab>();
     tabs.forEach((tab) => {
@@ -62,7 +59,16 @@ export function Tabs({urlKey, tabs, defaultTab = "", layout = "top"}: Props) {
         }
     })
 
-    const urlTab: string | undefined = router.get(urlKey);
+    const param = urlKey === undefined ? undefined : slot ? `${slot.key}.${urlKey}` : urlKey;
+    const place = param ?? (slot && `${slot.key}/${slot.index}`);
+    useEffect(() => place === undefined ? undefined : router.claim(place), [router, place]);
+    const urlTab = param !== undefined ? router.param(param) : slot ? router.segment(slot) : localTab;
+    const setTab = (key: string | undefined) => {
+        const value = key || undefined;
+        if (param !== undefined) router.setParam(param, value);
+        else if (slot) router.setSegment(slot, value);
+        else setLocalTab(value);
+    };
     const selectedTab = urlTab || defaultTab;
     const side = layout === "side"
     const drill = side && isMobile
@@ -88,17 +94,16 @@ export function Tabs({urlKey, tabs, defaultTab = "", layout = "top"}: Props) {
             return;
         }
         setReady(false);
-        if (key) router.add({[urlKey]: key});
-        else router.remove(urlKey);
+        setTab(key);
     }
     const openSection = (key: string) => {
-        router.add({[urlKey]: key});
+        setTab(key);
         openedFrom.current = {key, depth: window.history.length};
     }
     const back = () => {
         const opened = openedFrom.current
         if (opened && opened.key === urlTab && opened.depth === window.history.length) window.history.back();
-        else router.remove(urlKey);
+        else setTab(undefined);
     }
     const pick = drill ? openSection : selectTab
 
@@ -154,6 +159,9 @@ export function Tabs({urlKey, tabs, defaultTab = "", layout = "top"}: Props) {
         </button>
     }
     const currentTab = tabsMap.get(current)
+    // Keyed Tabs take no segment, so Tabs nested in them use the one this would have.
+    const nestedSlot: RouteSlot | undefined = slot && (param !== undefined ? slot
+        : {key: slot.key, index: slot.index + 1, fill: withAt(slot.fill, slot.index, current)})
     const listProps = drill ? {} : {role: "tablist", "aria-orientation": "vertical" as const, onKeyDown}
     const body = <div ref={contentRef} id={`${baseId}-panel`} role={drilled ? "region" : "tabpanel"} aria-labelledby={drilled ? `${baseId}-title` : tabId(current)}
                       className={(ready ? "tabsContentLoaded" : "tabsContentInit") + " tabsContent"}>
@@ -162,7 +170,7 @@ export function Tabs({urlKey, tabs, defaultTab = "", layout = "top"}: Props) {
             <h2 id={`${baseId}-title`} className="tabsTitle">{currentTab?.title}</h2>
             <div className="tabsTitleActions">{currentTab?.actions?.()}</div>
         </div>}
-        {getTabBody()}
+        <RouteSlotContext.Provider value={nestedSlot}>{getTabBody()}</RouteSlotContext.Provider>
     </div>
 
     if (side) {
@@ -194,4 +202,11 @@ export function Tabs({urlKey, tabs, defaultTab = "", layout = "top"}: Props) {
         {body}
     </div>
 
+}
+
+function withAt(fill: readonly string[] = [], index: number, value: string): string[] {
+    const out = [...fill];
+    while (out.length < index) out.push("");
+    out[index] = value;
+    return out;
 }
