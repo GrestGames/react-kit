@@ -50,8 +50,8 @@ export const RouteSlotContext = createContext<RouteSlot | undefined>(undefined);
 export const useRouteSlot = () => useContext(RouteSlotContext);
 
 interface ParamPatch {
-    name: string;
-    value: string | undefined;
+    drop: string[];
+    set?: {name: string; value: string};
 }
 
 export type RouterCallback = (elements: ReactNode[], openKeys: string[]) => void;
@@ -120,7 +120,13 @@ export class Router {
 
     /** Sets a query param no panel owns (undefined removes it), keeping the rest of the URL. */
     setParam(name: string, value: string | undefined) {
-        this.update(this.location, [], false, {name, value});
+        this.update(this.location, [], false, {drop: [name], set: value ? {name, value} : undefined});
+    }
+
+    /** Removes query params a returning redirect left (an OAuth result), in place: no history entry, the rest of
+     *  the URL as it was. */
+    dropParams(...names: string[]) {
+        this.update(this.location, [], true, {drop: names});
     }
 
     /** Marks a URL place (a slot or a param) as one Tabs'; a second holder would show and set the same selection,
@@ -233,14 +239,14 @@ export class Router {
      *  panel takes its declared params and its keyed Tabs' (`<key>.<urlKey>`) with it. */
     private foreignQuery(dropParamsOf: string[] = [], openKeys: string[] = [], patch?: ParamPatch): string {
         const dropped = new Set([...dropParamsOf, ...openKeys, ...dropParamsOf.flatMap(k => this.panels.get(k)?.params ?? [])]);
-        if (patch) dropped.add(patch.name);
+        for (const name of patch?.drop ?? []) dropped.add(name);
         const pairs = window.location.search.replace(/^\?/, "").split("&")
             .filter(pair => {
                 if (!pair) return false;
                 const key = decodeURIComponent(pair.replace(/=.*$/, ""));
                 return !this.panels.has(key) && !dropped.has(key) && !dropParamsOf.some(k => key.startsWith(k + "."));
             });
-        if (patch?.value) pairs.push(`${encodeSegment(patch.name)}=${encodeSegment(patch.value)}`);
+        if (patch?.set) pairs.push(`${encodeSegment(patch.set.name)}=${encodeSegment(patch.set.value)}`);
         return pairs.join("&");
     }
 

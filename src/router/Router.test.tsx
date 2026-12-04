@@ -179,6 +179,15 @@ describe("Router query params it doesn't own", () => {
         expect(url()).toBe("/org/acme");
     });
 
+    it("dropParams removes only the named params, in place, keeping bare keys and segments readable", () => {
+        setUrl("/org/acme?a&c=1/x:y&code=abc&state=s1&grid.name=x%20y");
+        router = new Router(config);
+        const depth = window.history.length;
+        router.dropParams("code", "state");
+        expect(url()).toBe("/org/acme?a&c=1/x:y&grid.name=x%20y");
+        expect(window.history.length).toBe(depth);
+    });
+
     it("drops a panel's declared params when it closes", () => {
         setUrl("/org/acme?oauth&code=abc&state=s1&keep=1");
         router = new Router(config);
