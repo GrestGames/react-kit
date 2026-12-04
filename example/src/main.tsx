@@ -6,7 +6,7 @@ import '@grest-ts/react/css/base.css';
 import App from './App';
 import './App.css';
 
-const router = new Router({}, '');
+const router = new Router({});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

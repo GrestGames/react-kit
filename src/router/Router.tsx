@@ -1,78 +1,86 @@
 import {ReactNode, createContext, useContext} from "react";
 
-export interface RouteArgs {
-    [key: string]: string | number;
+/** Matched against the pathname, e.g. `/org/:org/:workspace?`. One page shows at a time. */
+export interface PageRoute {
+    path: string;
+    render: (args: Record<string, string>) => ReactNode;
 }
 
-export interface Routes {
-    [key: string]: (...args: any[]) => ReactNode;
+/** A panel stacked over the page as `?key=seg/seg`. `args` name its leading segments (`"id?"` is optional);
+ *  the segments after them belong to the panel's Tabs, one per nesting level. `params` are query params
+ *  another service writes (an OAuth callback's `code`): read raw with `param()` and dropped when the panel closes. */
+export interface PanelRoute {
+    key: string;
+    args?: string[];
+    params?: string[];
+    render: (args: Record<string, string>) => ReactNode;
 }
 
-interface ParsedRoute {
-    args: {key: string; value: string; isOptional: boolean}[];
-    display: (...args: any[]) => ReactNode;
+export interface RouterConfig {
+    pages?: PageRoute[];
+    panels?: PanelRoute[];
 }
 
-export const RouteKeyContext = createContext<string | undefined>(undefined);
-export const useRouteKey = () => useContext(RouteKeyContext);
+interface OpenPanel {
+    key: string;
+    segments: string[];
+}
+
+interface Location {
+    path: string;
+    /** Bottom to top. */
+    panels: OpenPanel[];
+}
+
+interface PathPart {
+    name: string;
+    literal: boolean;
+    optional: boolean;
+}
+
+/** Where a panel's Tabs keep their selection: segment `index` of panel `key`. `fill` holds what the
+ *  segments before it show when absent (an outer tab's default), written out when a deeper one is set. */
+export interface RouteSlot {
+    key: string;
+    index: number;
+    fill?: readonly string[];
+}
+
+export const RouteSlotContext = createContext<RouteSlot | undefined>(undefined);
+export const useRouteSlot = () => useContext(RouteSlotContext);
 
 export type RouterCallback = (elements: ReactNode[], openKeys: string[]) => void;
 
 export class Router {
-    private readonly routes: ParsedRoute[] = [];
-    private readonly seenVariables = new Set<string>();
-    private readonly defaultRoute?: RouteArgs;
+    private readonly pages: {parts: PathPart[]; render: PageRoute["render"]}[];
+    private readonly panels = new Map<string, PanelRoute>();
 
-    private routeArgs: RouteArgs = {};
+    private location: Location;
+    private pageArgs: Record<string, string> = {};
+    private pageMatched = false;
     private _callback?: RouterCallback;
     private elements: ReactNode[] = [];
     private openKeys: string[] = [];
 
-    // Sub-params (e.g. a Tabs `urlKey`) scoped to an open route. Removing the
-    // owning route key drops them in the same update, so closing a popup doesn't
-    // leave its `?…Tab=…` orphaned in the URL.
-    private readonly childParams = new Map<string, Set<string>>();
-
     private isCtrlDown = false;
 
-    private readonly onPopState = () => {
-        const url = new URL(window.location.href);
-        const next: RouteArgs = {};
-        url.searchParams.forEach((value, key) => { next[key] = value; });
-        this.updateRoutes(next, false);
-    };
+    private readonly onPopState = () => this.apply(this.parse());
     private readonly onKeyDown = (e: KeyboardEvent) => { if (e.ctrlKey) this.isCtrlDown = true; };
     private readonly onKeyUp = (e: KeyboardEvent) => { if (!e.ctrlKey) this.isCtrlDown = false; };
     private readonly clearCtrl = () => { this.isCtrlDown = false; };
 
-    constructor(routes: Routes, defaultRoute: string) {
+    constructor({pages = [], panels = []}: RouterConfig) {
+        this.pages = pages.map(p => ({parts: parsePath(p.path), render: p.render}));
+        for (const panel of panels) this.panels.set(panel.key, panel);
+
         window.addEventListener("popstate", this.onPopState);
         document.body.addEventListener("keydown", this.onKeyDown);
         document.body.addEventListener("keyup", this.onKeyUp);
         document.body.addEventListener("blur", this.clearCtrl);
         document.body.addEventListener("mouseout", this.clearCtrl);
 
-        for (const route in routes) {
-            const args: ParsedRoute["args"] = [];
-            for (const part of route.split("&")) {
-                const [key, value] = part.split("=");
-                const isOptional = key.endsWith("?");
-                args.push({key: isOptional ? key.slice(0, -1) : key, value, isOptional});
-                this.seenVariables.add(isOptional ? key.slice(0, -1) : key);
-            }
-            this.routes.push({args, display: routes[route]});
-        }
-
-        if (defaultRoute) {
-            const [k, v] = defaultRoute.split("=");
-            this.defaultRoute = {[k]: v};
-        }
-
-        const initial: RouteArgs = {};
-        new URL(window.location.href).searchParams.forEach((value, key) => {
-            if (this.seenVariables.has(key)) initial[key] = value;
-        });
-        this.updateRoutes(initial);
+        this.location = this.parse();
+        this.apply(this.location);
     }
 
     destroy() {
@@ -88,105 +96,180 @@ export class Router {
     getOpenKeys(): string[] { return this.openKeys; }
     setCallback(callback?: RouterCallback) { this._callback = callback; }
 
-    get(key: string): any { return this.routeArgs[key]; }
-    set(params: RouteArgs) { this.updateRoutes(params); }
-    add(params: RouteArgs) {
-        const copy = {...this.routeArgs};
-        for (const k in params) {
-            delete copy[k];
-            // Symmetric with remove(): reopening a route drops the child params of its
-            // previous target, so a tab/selection from an earlier open can't silently
-            // apply to the new one. An explicit child param in this same call survives,
-            // since params is assigned after the cascade.
-            this.childParams.get(k)?.forEach((child) => delete copy[child]);
-        }
-        this.updateRoutes(Object.assign(copy, params));
-    }
-    remove(...keys: string[]) {
-        const next = {...this.routeArgs};
-        for (const k of keys) {
-            delete next[k];
-            this.childParams.get(k)?.forEach((child) => delete next[child]);
-        }
-        this.updateRoutes(next);
+    path(): string { return this.location.path; }
+    hasPage(): boolean { return this.pageMatched; }
+    /** A named arg of the matched page. */
+    pageArg(name: string): string | undefined { return this.pageArgs[name]; }
+
+    /** An open panel's segments; undefined when it's closed. */
+    panel(key: string): readonly string[] | undefined {
+        return this.location.panels.find(p => p.key === key)?.segments;
     }
 
-    registerChildParam(parent: string, key: string) {
-        let set = this.childParams.get(parent);
-        if (!set) this.childParams.set(parent, set = new Set());
-        set.add(key);
-        // A child param isn't a route key, so the constructor didn't pick it up from a deep link
-        // (`?editUser=1&userTab=login`). makeNewUrl leaves it in the URL; adopt it once its owner registers.
-        if (this.routeArgs[parent] === undefined || this.routeArgs[key] !== undefined) return;
-        const fromUrl = new URL(window.location.href).searchParams.get(key);
-        if (fromUrl !== null) this.updateRoutes({...this.routeArgs, [key]: fromUrl}, false);
+    /** A query param no panel owns, as it is in the live URL. */
+    param(name: string): string | undefined {
+        return new URLSearchParams(this.foreignQuery()).get(name) ?? undefined;
     }
 
-    unregisterChildParam(parent: string, key: string) {
-        this.childParams.get(parent)?.delete(key);
+    segment({key, index}: RouteSlot): string | undefined {
+        return this.panel(key)?.[index];
     }
-    reset() { this.updateRoutes({}); }
+
+    /** Goes to `path`. `keepPanels`: the open panels stay (a workspace switch under a popup);
+     *  `replace`: no history entry (a redirect). */
+    navigate(path: string, {keepPanels = false, replace = false}: {keepPanels?: boolean; replace?: boolean} = {}) {
+        this.update({path, panels: keepPanels ? this.location.panels : []}, keepPanels ? [] : [...this.panels.keys()], replace);
+    }
+
+    /** Opens `key` on top; an already open one moves there with the new segments. */
+    open(key: string, ...segments: string[]) {
+        const panels = this.location.panels.filter(p => p.key !== key);
+        panels.push({key, segments: trimEnd(segments)});
+        this.update({...this.location, panels}, [key]);
+    }
+
+    close(...keys: string[]) {
+        this.update({...this.location, panels: this.location.panels.filter(p => !keys.includes(p.key))}, keys);
+    }
+
+    /** Sets a slot and drops the segments after it: a nested tab belongs to the tab it was picked under. */
+    setSegment({key, index, fill = []}: RouteSlot, value: string | undefined) {
+        const panels = this.location.panels.map(p => {
+            if (p.key !== key) return p;
+            const segments = p.segments.slice(0, index).map((s, i) => s || (fill[i] ?? ""));
+            while (segments.length < index) segments.push(fill[segments.length] ?? "");
+            if (value) segments.push(value);
+            return {key, segments: trimEnd(segments)};
+        });
+        this.update({...this.location, panels}, []);
+    }
+
     reload() { window.location.reload(); }
 
-    considerOpeningNewWindow(newRoutes: RouteArgs): boolean {
-        if (!this.isCtrlDown) return false;
-        const a = document.createElement("a");
-        a.href = this.makeNewUrl(this.routeArgs, newRoutes);
-        a.target = "_blank";
-        a.click();
-        return true;
+    private update(next: Location, dropParamsOf: string[], replace = false) {
+        const url = this.format(next, dropParamsOf);
+        if (this.isCtrlDown) {
+            const a = document.createElement("a");
+            a.href = url;
+            a.target = "_blank";
+            a.click();
+            return;
+        }
+        if (replace) window.history.replaceState({path: url}, "", url);
+        else window.history.pushState({path: url}, "", url);
+        this.apply(next);
     }
 
-    private updateRoutes(newRoutes: RouteArgs, pushState = true) {
-        if (this.considerOpeningNewWindow(newRoutes)) return;
-
-        if (this.defaultRoute && Object.keys(newRoutes).length === 0) {
-            newRoutes = this.defaultRoute;
-        }
-
-        Object.freeze(newRoutes);
-        const url = this.makeNewUrl(this.routeArgs, newRoutes);
-        this.routeArgs = newRoutes;
-        if (pushState) window.history.pushState({path: url}, "", url);
-
+    private apply(location: Location) {
+        this.location = location;
         this.elements = [];
         this.openKeys = [];
-        for (const k in this.routeArgs) {
-            for (let i = 0; i < this.routes.length; i++) {
-                const route = this.routes[i];
-                if (route.args[0].key !== k) continue;
-                const node = this.matchRoute(this.routeArgs, route);
-                if (node) {
-                    this.openKeys.push(k);
-                    this.elements.push(
-                        <RouteKeyContext.Provider key={i} value={k}>{node}</RouteKeyContext.Provider>,
-                    );
-                    break;
-                }
-            }
+
+        const page = this.matchPage(location.path);
+        this.pageArgs = page?.args ?? {};
+        this.pageMatched = page !== undefined;
+        if (page) this.elements.push(<RouteSlotContext.Provider key="page" value={undefined}>{page.node}</RouteSlotContext.Provider>);
+
+        for (const open of location.panels) {
+            const route = this.panels.get(open.key);
+            if (!route) continue;
+            const names = route.args ?? [];
+            if (names.some((n, i) => !n.endsWith("?") && !open.segments[i])) continue;
+            const args: Record<string, string> = {};
+            names.forEach((n, i) => { if (open.segments[i]) args[n.replace(/\?$/, "")] = open.segments[i]; });
+            this.openKeys.push(open.key);
+            this.elements.push(
+                <RouteSlotContext.Provider key={"panel:" + open.key} value={{key: open.key, index: names.length}}>
+                    {route.render(args)}
+                </RouteSlotContext.Provider>,
+            );
         }
 
         this._callback?.(this.elements, this.openKeys);
         window.dispatchEvent(new Event("urlChanged"));
     }
 
-    private matchRoute(args: RouteArgs, route: ParsedRoute): ReactNode | undefined {
-        const callArgs: any[] = [];
-        for (const arg of route.args) {
-            if (!arg.isOptional && args[arg.key] === undefined) return undefined;
-            if (arg.value === "?" || args[arg.key] === arg.value) {
-                callArgs.push(args[arg.key]);
-            } else {
-                return undefined;
-            }
+    private matchPage(path: string): {args: Record<string, string>; node: ReactNode} | undefined {
+        const segs = path.split("/").filter(Boolean).map(decodeURIComponent);
+        for (const page of this.pages) {
+            const args = matchParts(page.parts, segs);
+            if (args) return {args, node: page.render(args)};
         }
-        return route.display(...callArgs);
+        return undefined;
     }
 
-    private makeNewUrl(oldRoutes: RouteArgs, newRoutes: RouteArgs): string {
-        const url = new URL(window.location.href);
-        for (const k in oldRoutes) url.searchParams.delete(k);
-        for (const k in newRoutes) url.searchParams.set(k, String(newRoutes[k]));
-        return url.toString();
+    private parse(): Location {
+        const panels: OpenPanel[] = [];
+        for (const [key, value] of queryPairs(window.location.search)) {
+            if (!this.panels.has(key)) continue;
+            panels.push({key, segments: value ? value.split("/").map(decodeURIComponent) : []});
+        }
+        return {path: window.location.pathname, panels};
     }
+
+    /** Read from the live URL each time: the grid writes its filters there without the router. A key opened or
+     *  closed through the router is its own even when unregistered (a history marker like a media viewer's). */
+    private foreignQuery(dropParamsOf: string[] = [], openKeys: string[] = []): string {
+        const dropped = new Set([...dropParamsOf, ...openKeys, ...dropParamsOf.flatMap(k => this.panels.get(k)?.params ?? [])]);
+        return window.location.search.replace(/^\?/, "").split("&")
+            .filter(pair => {
+                if (!pair) return false;
+                const key = decodeURIComponent(pair.split("=")[0]);
+                return !this.panels.has(key) && !dropped.has(key);
+            })
+            .join("&");
+    }
+
+    private format(location: Location, dropParamsOf: string[]): string {
+        const parts = location.panels.map(p =>
+            p.segments.length ? `${encodeSegment(p.key)}=${p.segments.map(encodeSegment).join("/")}` : encodeSegment(p.key));
+        const foreign = this.foreignQuery(dropParamsOf, location.panels.map(p => p.key));
+        if (foreign) parts.push(foreign);
+        return location.path + (parts.length ? "?" + parts.join("&") : "");
+    }
+}
+
+function parsePath(path: string): PathPart[] {
+    return path.split("/").filter(Boolean).map(part => {
+        const optional = part.endsWith("?");
+        const name = optional ? part.slice(0, -1) : part;
+        return name.startsWith(":") ? {name: name.slice(1), literal: false, optional} : {name, literal: true, optional};
+    });
+}
+
+function matchParts(parts: PathPart[], segs: string[]): Record<string, string> | undefined {
+    if (segs.length > parts.length) return undefined;
+    const args: Record<string, string> = {};
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        const seg = segs[i];
+        if (seg === undefined) {
+            if (!part.optional) return undefined;
+            continue;
+        }
+        if (part.literal) {
+            if (seg !== part.name) return undefined;
+        } else {
+            args[part.name] = seg;
+        }
+    }
+    return args;
+}
+
+function queryPairs(search: string): [string, string][] {
+    return search.replace(/^\?/, "").split("&").filter(Boolean).map(pair => {
+        const eq = pair.indexOf("=");
+        return eq < 0 ? [decodeURIComponent(pair), ""] : [decodeURIComponent(pair.slice(0, eq)), pair.slice(eq + 1)];
+    });
+}
+
+// `:`, `@` and `,` are legal in a query and common in ids, so they stay readable.
+function encodeSegment(s: string): string {
+    return encodeURIComponent(s).replace(/%3A/g, ":").replace(/%40/g, "@").replace(/%2C/g, ",");
+}
+
+function trimEnd(segments: string[]): string[] {
+    const out = [...segments];
+    while (out.length && !out[out.length - 1]) out.pop();
+    return out;
 }

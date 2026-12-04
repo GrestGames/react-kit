@@ -1,16 +1,20 @@
 import {afterEach, describe, expect, it} from "vitest";
 import {act, render, screen, waitFor} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {Router, RouterProvider} from "../../router";
+import {Router, RouterOutlet, RouterProvider} from "../../router";
 import {Tabs, type Props, type Tab} from "./Tabs";
 
 let router: Router;
 afterEach(() => router?.destroy());
 
-function renderTabs(tabs: Tab[], layout: Props["layout"] = "side", url = "/") {
+const SLOT = {key: "p", index: 1};
+const tab = () => router.segment(SLOT);
+
+/** The tabs live in panel `p` (one id arg), so the selection is its second segment: `?p=x/<tab>`. */
+function renderTabs(tabs: Tab[], layout: Props["layout"] = "side", url = "/?p=x", defaultTab = "general") {
     window.history.replaceState({}, "", url);
-    router = new Router({"tab=?": () => null}, "");
-    return render(<RouterProvider router={router}><Tabs urlKey="tab" defaultTab="general" layout={layout} tabs={tabs}/></RouterProvider>);
+    router = new Router({panels: [{key: "p", args: ["id"], render: () => <Tabs defaultTab={defaultTab} layout={layout} tabs={tabs}/>}]});
+    return render(<RouterProvider router={router}><RouterOutlet/></RouterProvider>);
 }
 
 const tabs: Tab[] = [
@@ -33,7 +37,7 @@ describe("Tabs side layout", () => {
         await userEvent.click(screen.getByRole("tab", {name: "Clouds"}));
         expect(screen.getByRole("heading")).toHaveTextContent("Clouds");
         expect(screen.getByRole("tabpanel")).toHaveTextContent("clouds body");
-        expect(router.get("tab")).toBe("clouds");
+        expect(tab()).toBe("clouds");
     });
 
     it("puts the selected tab's actions on its title line", async () => {
@@ -51,7 +55,7 @@ describe("Tabs side layout", () => {
         general.focus();
         await userEvent.keyboard("{ArrowDown}");
         expect(screen.getByRole("tab", {name: "Repositories"})).toHaveFocus();
-        expect(router.get("tab")).toBe("repos");
+        expect(tab()).toBe("repos");
         await userEvent.keyboard("{End}");
         expect(screen.getByRole("tab", {name: "Archive"})).toHaveFocus();
         await userEvent.keyboard("{ArrowDown}");
@@ -66,7 +70,7 @@ describe("Tabs side layout", () => {
         await userEvent.clear(screen.getByRole("searchbox"));
         await userEvent.type(screen.getByRole("searchbox"), "tab 12{Enter}");
         expect(screen.getAllByRole("tab").map(t => t.textContent)).toEqual(["Tab 12"]);
-        expect(router.get("tab")).toBe("t12");
+        expect(tab()).toBe("t12");
     });
 
     it("has no filter with 15 tabs or fewer", () => {
@@ -85,41 +89,41 @@ describe("Tabs side layout on mobile", () => {
         expect(screen.queryByRole("tab")).toBeNull();
         expect(screen.queryByRole("region")).toBeNull();
         await userEvent.click(screen.getByRole("button", {name: "General"}));
-        expect(router.get("tab")).toBe("general");
+        expect(tab()).toBe("general");
         expect(screen.queryByRole("button", {name: "Repositories"})).toBeNull();
         expect(screen.getByRole("region", {name: "General"})).toHaveTextContent("general body");
         await userEvent.click(screen.getByRole("button", {name: "Back"}));
-        await waitFor(() => expect(router.get("tab")).toBeFalsy());
+        await waitFor(() => expect(tab()).toBeFalsy());
         expect(screen.getByRole("button", {name: "General"})).toHaveFocus();
     });
 
     it("goes back through history, so browser back after Back doesn't reopen the section", async () => {
         window.innerWidth = 390;
         renderTabs(tabs);
-        const depth = window.history.length;
         await userEvent.click(screen.getByRole("button", {name: "Clouds"}));
+        const opened = window.history.length;
         await userEvent.click(screen.getByRole("button", {name: "Back"}));
-        await waitFor(() => expect(router.get("tab")).toBeFalsy());
-        expect(window.location.search).toBe("");
-        expect(window.history.length).toBe(depth + 1);
+        await waitFor(() => expect(tab()).toBeFalsy());
+        expect(window.location.search).toBe("?p=x");
+        expect(window.history.length).toBe(opened);
     });
 
     it("returns to the list when another section was pushed after the one opened from it", async () => {
         window.innerWidth = 390;
         renderTabs(tabs);
         await userEvent.click(screen.getByRole("button", {name: "General"}));
-        act(() => router.add({tab: "clouds"}));
+        act(() => router.setSegment(SLOT, "clouds"));
         await userEvent.click(screen.getByRole("button", {name: "Back"}));
-        expect(router.get("tab")).toBeFalsy();
+        expect(tab()).toBeFalsy();
         expect(screen.getByRole("button", {name: "Clouds"})).toBeInTheDocument();
     });
 
     it("opens a deep-linked section, whose back button returns to the list", async () => {
         window.innerWidth = 390;
-        renderTabs(tabs, "side", "/?tab=clouds");
+        renderTabs(tabs, "side", "/?p=x/clouds");
         expect(screen.getByRole("region", {name: "Clouds"})).toHaveTextContent("clouds body");
         await userEvent.click(screen.getByRole("button", {name: "Back"}));
-        expect(router.get("tab")).toBeFalsy();
+        expect(tab()).toBeFalsy();
         expect(screen.getByRole("button", {name: "Clouds"})).toBeInTheDocument();
     });
 });
@@ -132,5 +136,41 @@ describe("Tabs top layout", () => {
         expect(screen.getByRole("tab", {name: "Repositories"})).toHaveFocus();
         await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
         expect(screen.getByRole("tab", {name: "Clouds"})).toHaveFocus();
+    });
+});
+
+describe("Tabs in the URL", () => {
+    const outer: Tab[] = [
+        {urlKey: "general", title: "General", body: () => "general body"},
+        {urlKey: "access", title: "Access", body: () => <Tabs defaultTab="attached" tabs={[
+            {urlKey: "attached", title: "Attached", body: () => "attached body"},
+            {urlKey: "effective", title: "Effective", body: () => "effective body"},
+        ]}/>},
+    ];
+
+    it("gives a nested Tabs the next segment, writing out the outer default it sits under", async () => {
+        renderTabs(outer, "top", "/?p=x", "access");
+        await userEvent.click(screen.getByRole("tab", {name: "Effective"}));
+        expect(window.location.search).toBe("?p=x/access/effective");
+        expect(screen.getByText("effective body")).toBeInTheDocument();
+    });
+
+    it("drops the nested selection when the outer tab changes", async () => {
+        renderTabs(outer, "top", "/?p=x/access/effective");
+        expect(screen.getByText("effective body")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("tab", {name: "General"}));
+        expect(window.location.search).toBe("?p=x/general");
+        await userEvent.click(screen.getByRole("tab", {name: "Access"}));
+        expect(window.location.search).toBe("?p=x/access");
+        expect(screen.getByText("attached body")).toBeInTheDocument();
+    });
+
+    it("keeps its selection in local state outside a panel", async () => {
+        window.history.replaceState({}, "", "/");
+        router = new Router({});
+        render(<RouterProvider router={router}><Tabs defaultTab="general" layout="top" tabs={tabs.filter(t => !t.danger)}/></RouterProvider>);
+        await userEvent.click(screen.getByRole("tab", {name: "Clouds"}));
+        expect(screen.getByRole("tabpanel")).toHaveTextContent("clouds body");
+        expect(window.location.search).toBe("");
     });
 });
