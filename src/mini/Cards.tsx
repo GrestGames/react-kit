@@ -30,6 +30,8 @@ export interface CardProps extends ToolTipSupported {
     onContextMenu?: (e: MouseEvent) => void;
     /** "add" renders a dashed placeholder tile (e.g. a "+ New" card). */
     variant?: "default" | "add";
+    /** "plain" drops the centered column and padding, so the children lay out the card edge to edge. */
+    layout?: "centered" | "plain";
     selected?: boolean;
     disabled?: boolean;
     className?: string;
@@ -37,10 +39,11 @@ export interface CardProps extends ToolTipSupported {
 }
 
 /** A single tile in a {@link Cards} grid. Centered column layout by default; */
-export function Card({children, onClick, onContextMenu, variant = "default", selected, disabled, title, titleProps, className, style}: CardProps) {
+export function Card({children, onClick, onContextMenu, variant = "default", layout = "centered", selected, disabled, title, titleProps, className, style}: CardProps) {
     const cls = [
         "rkCard",
         variant === "add" ? "rkCard-add" : "",
+        layout === "plain" ? "rkCard-plain" : "",
         onClick && !disabled ? "rkCard-clickable" : "",
         selected ? "rkCard-selected" : "",
         disabled ? "rkCard-disabled" : "",
