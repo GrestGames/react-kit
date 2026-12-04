@@ -288,7 +288,7 @@ function matchParts(parts: PathPart[], segs: string[]): Record<string, string> |
 }
 
 /** `value` stays encoded: a panel's is split on `/` before decoding. */
-function queryPairs(search: string): {key: string; value: string; raw: string}[] {
+export function queryPairs(search: string): {key: string; value: string; raw: string}[] {
     return search.replace(/^\?/, "").split("&").filter(Boolean).map(raw => {
         const eq = raw.indexOf("=");
         return eq < 0 ? {key: decodeSegment(raw), value: "", raw} : {key: decodeSegment(raw.slice(0, eq)), value: raw.slice(eq + 1), raw};

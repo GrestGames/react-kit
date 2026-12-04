@@ -10,7 +10,7 @@ import {Form} from "../Form";
 import {useNarrowerThan} from "../../responsive/useResponsive";
 import {GridListRows, GridListSlot, GridListToolbar, isEmpty as isEmptyValue, rowHandlers} from "./GridList";
 import {ButtonAppearanceContext} from "../buttons/buttonAppearance";
-import {decodeSegment} from "../../router/Router";
+import {queryPairs} from "../../router/Router";
 import {ToolTip} from "../../mini/ToolTip";
 
 type FilterState<Q> = Q & GridQuery;
@@ -574,17 +574,17 @@ function updateUrl(urlKey: string, filter: GridQuery): void {
             }
         }
     }
-    rewriteQuery(name => name.startsWith(urlKey), values);
+    rewriteQuery(urlKey, values);
 }
 
 function cleanUrl(urlKey: string) {
-    rewriteQuery(name => name.split(".").length === 2 && name.split(".")[0] === urlKey, []);
+    rewriteQuery(urlKey, []);
 }
 
-/** Edits the query as raw pairs: re-serializing it all would rewrite the router's bare panel keys and `/` segments. */
-function rewriteQuery(drop: (name: string) => boolean, add: [string, string][]) {
-    const pairs = window.location.search.replace(/^\?/, "").split("&")
-        .filter(pair => pair && !drop(decodeSegment(pair.replace(/=.*$/, ""))));
+/** Replaces the grid's own `<urlKey>.<field>` params, keeping the rest as raw pairs: re-serializing it all would
+ *  rewrite the router's bare panel keys and `/` segments. */
+function rewriteQuery(urlKey: string, add: [string, string][]) {
+    const pairs = queryPairs(window.location.search).filter(({key}) => !key.startsWith(urlKey + ".")).map(p => p.raw);
     for (const [name, value] of add) pairs.push(`${encodeURIComponent(name)}=${encodeURIComponent(value)}`);
     const url = window.location.pathname + (pairs.length ? "?" + pairs.join("&") : "") + window.location.hash;
     window.history.replaceState({path: url}, "", url);
