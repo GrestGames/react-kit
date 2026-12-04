@@ -20,6 +20,15 @@
     border-radius: var(--rk-radius-lg);
 }
 
+.rkCard-plain {
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+}
+
 .rkCard-clickable {
     cursor: pointer;
     transition: border-color 0.1s ease, background 0.1s ease;
