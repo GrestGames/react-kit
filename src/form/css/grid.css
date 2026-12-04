@@ -27,6 +27,7 @@ table.grid th {
     color: var(--rk-text-secondary);
     background: var(--rk-bg-subtle);
     white-space: nowrap;
+    vertical-align: middle;
 }
 
 table.grid th.sorted {
@@ -155,8 +156,10 @@ table.grid .lastRow:hover {
 
 /* ── Add new button ───────────────────────────────── */
 
+/* In the flow, not floated: a float sits at the cell's top and misses the header's vertical centering. */
 .gridAddNew {
-    float: right;
+    display: block;
+    margin-left: auto;
 }
 
 /* ── Mobile-only links (plain text on desktop) ─────── */
@@ -171,7 +174,8 @@ a.mobileOnly {
 
 @media (max-width: 767px) {
     .gridAddNew {
-        float: none !important;
+        display: inline-block;
+        margin-left: 0;
         touch-action: manipulation;
     }
 
