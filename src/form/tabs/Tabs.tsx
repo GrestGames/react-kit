@@ -63,9 +63,12 @@ export function Tabs({tabs, defaultTab = "", layout = "top", urlKey}: Props) {
     const place = param ?? (slot && `${slot.key}/${slot.index}`);
     useEffect(() => place === undefined ? undefined : router.claim(place), [router, place]);
     const urlTab = param !== undefined ? router.param(param) : slot ? router.segment(slot) : localTab;
-    const setTab = (key: string | undefined) => param !== undefined ? router.setParam(param, key || undefined)
-        : slot ? router.setSegment(slot, key || undefined)
-        : setLocalTab(key || undefined);
+    const setTab = (key: string | undefined) => {
+        const value = key || undefined;
+        if (param !== undefined) router.setParam(param, value);
+        else if (slot) router.setSegment(slot, value);
+        else setLocalTab(value);
+    };
     const selectedTab = urlTab || defaultTab;
     const side = layout === "side"
     const drill = side && isMobile

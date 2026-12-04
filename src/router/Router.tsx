@@ -61,8 +61,7 @@ export class Router {
     private readonly panels = new Map<string, PanelRoute>();
 
     private location: Location;
-    private pageArgs: Record<string, string> = {};
-    private pageMatched = false;
+    private page?: Record<string, string>;
     private _callback?: RouterCallback;
     private elements: ReactNode[] = [];
     private openKeys: string[] = [];
@@ -104,9 +103,14 @@ export class Router {
     setCallback(callback?: RouterCallback) { this._callback = callback; }
 
     path(): string { return this.location.path; }
-    hasPage(): boolean { return this.pageMatched; }
+    hasPage(): boolean { return this.page !== undefined; }
     /** A named arg of the matched page. */
-    pageArg(name: string): string | undefined { return this.pageArgs[name]; }
+    pageArg(name: string): string | undefined { return this.page?.[name]; }
+
+    /** A panel's declared arg names, in segment order, without the optional mark. */
+    panelArgs(key: string): string[] {
+        return (this.panels.get(key)?.args ?? []).map(argName);
+    }
 
     /** An open panel's segments; undefined when it's closed. */
     panel(key: string): readonly string[] | undefined {
@@ -175,7 +179,8 @@ export class Router {
 
     private update(next: Location, dropParamsOf: string[], replace = false, patch?: ParamPatch) {
         const url = this.format(next, dropParamsOf, patch);
-        if (this.isCtrlDown) {
+        // A replace is a redirect or a cleanup, never the click Ctrl means to open elsewhere.
+        if (this.isCtrlDown && !replace) {
             const a = document.createElement("a");
             a.href = url;
             a.target = "_blank";
@@ -193,8 +198,7 @@ export class Router {
         this.openKeys = [];
 
         const page = this.matchPage(location.path);
-        this.pageArgs = page?.args ?? {};
-        this.pageMatched = page !== undefined;
+        this.page = page?.args;
         if (page) this.elements.push(<RouteSlotContext.Provider key="page" value={undefined}>{page.node}</RouteSlotContext.Provider>);
 
         for (const open of location.panels) {
@@ -203,7 +207,7 @@ export class Router {
             const names = route.args ?? [];
             if (names.some((n, i) => !n.endsWith("?") && !open.segments[i])) continue;
             const args: Record<string, string> = {};
-            names.forEach((n, i) => { if (open.segments[i]) args[n.replace(/\?$/, "")] = open.segments[i]; });
+            names.forEach((n, i) => { if (open.segments[i]) args[argName(n)] = open.segments[i]; });
             this.openKeys.push(open.key);
             this.elements.push(
                 <RouteSlotContext.Provider key={"panel:" + open.key} value={{key: open.key, index: names.length}}>
@@ -217,7 +221,7 @@ export class Router {
     }
 
     private matchPage(path: string): {args: Record<string, string>; node: ReactNode} | undefined {
-        const segs = path.split("/").filter(Boolean).map(decodeURIComponent);
+        const segs = path.split("/").filter(Boolean).map(decodeSegment);
         for (const page of this.pages) {
             const args = matchParts(page.parts, segs);
             if (args) return {args, node: page.render(args)};
@@ -227,9 +231,9 @@ export class Router {
 
     private parse(): Location {
         const panels: OpenPanel[] = [];
-        for (const [key, value] of queryPairs(window.location.search)) {
+        for (const {key, value} of queryPairs(window.location.search)) {
             if (!this.panels.has(key)) continue;
-            panels.push({key, segments: value ? value.split("/").map(decodeURIComponent) : []});
+            panels.push({key, segments: value ? value.split("/").map(decodeSegment) : []});
         }
         return {path: window.location.pathname, panels};
     }
@@ -240,12 +244,9 @@ export class Router {
     private foreignQuery(dropParamsOf: string[] = [], openKeys: string[] = [], patch?: ParamPatch): string {
         const dropped = new Set([...dropParamsOf, ...openKeys, ...dropParamsOf.flatMap(k => this.panels.get(k)?.params ?? [])]);
         for (const name of patch?.drop ?? []) dropped.add(name);
-        const pairs = window.location.search.replace(/^\?/, "").split("&")
-            .filter(pair => {
-                if (!pair) return false;
-                const key = decodeURIComponent(pair.replace(/=.*$/, ""));
-                return !this.panels.has(key) && !dropped.has(key) && !dropParamsOf.some(k => key.startsWith(k + "."));
-            });
+        const pairs = queryPairs(window.location.search)
+            .filter(({key}) => !this.panels.has(key) && !dropped.has(key) && !dropParamsOf.some(k => key.startsWith(k + ".")))
+            .map(p => p.raw);
         if (patch?.set) pairs.push(`${encodeSegment(patch.set.name)}=${encodeSegment(patch.set.value)}`);
         return pairs.join("&");
     }
@@ -286,11 +287,26 @@ function matchParts(parts: PathPart[], segs: string[]): Record<string, string> |
     return args;
 }
 
-function queryPairs(search: string): [string, string][] {
-    return search.replace(/^\?/, "").split("&").filter(Boolean).map(pair => {
-        const eq = pair.indexOf("=");
-        return eq < 0 ? [decodeURIComponent(pair), ""] : [decodeURIComponent(pair.slice(0, eq)), pair.slice(eq + 1)];
+/** `value` stays encoded: a panel's is split on `/` before decoding. */
+function queryPairs(search: string): {key: string; value: string; raw: string}[] {
+    return search.replace(/^\?/, "").split("&").filter(Boolean).map(raw => {
+        const eq = raw.indexOf("=");
+        return eq < 0 ? {key: decodeSegment(raw), value: "", raw} : {key: decodeSegment(raw.slice(0, eq)), value: raw.slice(eq + 1), raw};
     });
+}
+
+/** A hand-edited `%` that isn't an escape stays as typed instead of failing the whole page. */
+export function decodeSegment(s: string): string {
+    try {
+        return decodeURIComponent(s);
+    } catch (e) {
+        if (e instanceof URIError) return s;
+        throw e;
+    }
+}
+
+function argName(declared: string): string {
+    return declared.replace(/\?$/, "");
 }
 
 // `:`, `@` and `,` are legal in a query and common in ids, so they stay readable.

@@ -188,6 +188,13 @@ describe("Router query params it doesn't own", () => {
         expect(window.history.length).toBe(depth);
     });
 
+    it("reads a stray % as typed instead of failing", () => {
+        setUrl("/org/100%25?c=50%/x");
+        router = new Router(config);
+        expect(router.pageArg("org")).toBe("100%");
+        expect(router.panel("c")).toEqual(["50%", "x"]);
+    });
+
     it("drops a panel's declared params when it closes", () => {
         setUrl("/org/acme?oauth&code=abc&state=s1&keep=1");
         router = new Router(config);
