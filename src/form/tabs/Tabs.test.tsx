@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 import {act, render, screen, waitFor} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {Router, RouterOutlet, RouterProvider} from "../../router";
@@ -172,5 +172,39 @@ describe("Tabs in the URL", () => {
         await userEvent.click(screen.getByRole("tab", {name: "Clouds"}));
         expect(screen.getByRole("tabpanel")).toHaveTextContent("clouds body");
         expect(window.location.search).toBe("");
+    });
+
+    const pair = (left: Props["urlKey"], right: Props["urlKey"]): Tab[] => [{urlKey: "both", title: "Both", body: () => <>
+        <Tabs urlKey={left} defaultTab="a" layout="top" tabs={[{urlKey: "a", title: "A", body: () => "a body"}, {urlKey: "b", title: "B", body: () => "b body"}]}/>
+        <Tabs urlKey={right} defaultTab="c" layout="top" tabs={[{urlKey: "c", title: "C", body: () => "c body"}, {urlKey: "d", title: "D", body: () => "d body"}]}/>
+    </>}];
+
+    it("reports two Tabs side by side that would share a segment", () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        renderTabs(pair(undefined, undefined), "top", "/?p=x", "both");
+        expect(error).toHaveBeenCalledWith(expect.stringContaining('"p/2"'));
+        error.mockRestore();
+    });
+
+    it("keeps a keyed Tabs in its own param, beside an unkeyed one, until the panel closes", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        renderTabs(pair(undefined, "side"), "top", "/?p=x", "both");
+        await userEvent.click(screen.getByRole("tab", {name: "B"}));
+        await userEvent.click(screen.getByRole("tab", {name: "D"}));
+        expect(window.location.search).toBe("?p=x/both/b&p.side=d");
+        expect(screen.getByText("d body")).toBeInTheDocument();
+        expect(error).not.toHaveBeenCalled();
+        act(() => router.close("p"));
+        expect(window.location.search).toBe("");
+        error.mockRestore();
+    });
+
+    it("deep-links a keyed Tabs outside a panel", async () => {
+        window.history.replaceState({}, "", "/?view=clouds");
+        router = new Router({});
+        render(<RouterProvider router={router}><Tabs urlKey="view" defaultTab="general" layout="top" tabs={tabs.filter(t => !t.danger)}/></RouterProvider>);
+        expect(screen.getByRole("tabpanel")).toHaveTextContent("clouds body");
+        await userEvent.click(screen.getByRole("tab", {name: "Repositories"}));
+        expect(window.location.search).toBe("?view=repos");
     });
 });

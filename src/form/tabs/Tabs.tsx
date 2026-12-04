@@ -12,6 +12,9 @@ const SEARCH_FROM = 15;
 export interface Props {
     tabs: Tab[]
     defaultTab?: string;
+    /** Its own URL param instead: `<panel>.<urlKey>` inside a panel (dropped when it closes), `urlKey` elsewhere. For
+     *  Tabs side by side in one panel, which would otherwise share a segment, or for a page's Tabs to deep-link. */
+    urlKey?: string;
     /** "side": a compact left nav with `group` headings and the selected tab's title above its body.
      *  On mobile it drills down instead: the nav full-width until a tab is picked, then that tab with a back row. */
     layout?: "top" | "side";
@@ -32,7 +35,7 @@ export interface Tab {
     body: () => ReactNode | ReactNode[];
 }
 
-export function Tabs({tabs, defaultTab = "", layout = "top"}: Props) {
+export function Tabs({tabs, defaultTab = "", layout = "top", urlKey}: Props) {
     const {router} = useRouter();
     const slot = useRouteSlot();
     const [localTab, setLocalTab] = useState<string>();
@@ -56,8 +59,13 @@ export function Tabs({tabs, defaultTab = "", layout = "top"}: Props) {
         }
     })
 
-    const urlTab = slot ? router.segment(slot) : localTab;
-    const setTab = (key: string | undefined) => slot ? router.setSegment(slot, key || undefined) : setLocalTab(key || undefined);
+    const param = urlKey === undefined ? undefined : slot ? `${slot.key}.${urlKey}` : urlKey;
+    const place = param ?? (slot && `${slot.key}/${slot.index}`);
+    useEffect(() => place === undefined ? undefined : router.claim(place), [router, place]);
+    const urlTab = param !== undefined ? router.param(param) : slot ? router.segment(slot) : localTab;
+    const setTab = (key: string | undefined) => param !== undefined ? router.setParam(param, key || undefined)
+        : slot ? router.setSegment(slot, key || undefined)
+        : setLocalTab(key || undefined);
     const selectedTab = urlTab || defaultTab;
     const side = layout === "side"
     const drill = side && isMobile
@@ -148,7 +156,9 @@ export function Tabs({tabs, defaultTab = "", layout = "top"}: Props) {
         </button>
     }
     const currentTab = tabsMap.get(current)
-    const nestedSlot: RouteSlot | undefined = slot && {key: slot.key, index: slot.index + 1, fill: withAt(slot.fill, slot.index, current)}
+    // Keyed Tabs take no segment, so Tabs nested in them use the one this would have.
+    const nestedSlot: RouteSlot | undefined = slot && (param !== undefined ? slot
+        : {key: slot.key, index: slot.index + 1, fill: withAt(slot.fill, slot.index, current)})
     const listProps = drill ? {} : {role: "tablist", "aria-orientation": "vertical" as const, onKeyDown}
     const body = <div ref={contentRef} id={`${baseId}-panel`} role={drilled ? "region" : "tabpanel"} aria-labelledby={drilled ? `${baseId}-title` : tabId(current)}
                       className={(ready ? "tabsContentLoaded" : "tabsContentInit") + " tabsContent"}>

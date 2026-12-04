@@ -49,6 +49,11 @@ export interface RouteSlot {
 export const RouteSlotContext = createContext<RouteSlot | undefined>(undefined);
 export const useRouteSlot = () => useContext(RouteSlotContext);
 
+interface ParamPatch {
+    name: string;
+    value: string | undefined;
+}
+
 export type RouterCallback = (elements: ReactNode[], openKeys: string[]) => void;
 
 export class Router {
@@ -61,6 +66,8 @@ export class Router {
     private _callback?: RouterCallback;
     private elements: ReactNode[] = [];
     private openKeys: string[] = [];
+
+    private readonly claims = new Map<string, symbol>();
 
     private isCtrlDown = false;
 
@@ -111,6 +118,20 @@ export class Router {
         return new URLSearchParams(this.foreignQuery()).get(name) ?? undefined;
     }
 
+    /** Sets a query param no panel owns (undefined removes it), keeping the rest of the URL. */
+    setParam(name: string, value: string | undefined) {
+        this.update(this.location, [], false, {name, value});
+    }
+
+    /** Marks a URL place (a slot or a param) as one Tabs'; a second holder would show and set the same selection,
+     *  so it's reported, not shared. Returns the release. */
+    claim(name: string): () => void {
+        const owner = Symbol(name);
+        if (this.claims.has(name)) console.error(`Two Tabs share the URL place "${name}": give one of them a urlKey.`);
+        else this.claims.set(name, owner);
+        return () => { if (this.claims.get(name) === owner) this.claims.delete(name); };
+    }
+
     segment({key, index}: RouteSlot): string | undefined {
         return this.panel(key)?.[index];
     }
@@ -146,8 +167,8 @@ export class Router {
 
     reload() { window.location.reload(); }
 
-    private update(next: Location, dropParamsOf: string[], replace = false) {
-        const url = this.format(next, dropParamsOf);
+    private update(next: Location, dropParamsOf: string[], replace = false, patch?: ParamPatch) {
+        const url = this.format(next, dropParamsOf, patch);
         if (this.isCtrlDown) {
             const a = document.createElement("a");
             a.href = url;
@@ -208,22 +229,25 @@ export class Router {
     }
 
     /** Read from the live URL each time: the grid writes its filters there without the router. A key opened or
-     *  closed through the router is its own even when unregistered (a history marker like a media viewer's). */
-    private foreignQuery(dropParamsOf: string[] = [], openKeys: string[] = []): string {
+     *  closed through the router is its own even when unregistered (a history marker like a media viewer's). A closing
+     *  panel takes its declared params and its keyed Tabs' (`<key>.<urlKey>`) with it. */
+    private foreignQuery(dropParamsOf: string[] = [], openKeys: string[] = [], patch?: ParamPatch): string {
         const dropped = new Set([...dropParamsOf, ...openKeys, ...dropParamsOf.flatMap(k => this.panels.get(k)?.params ?? [])]);
-        return window.location.search.replace(/^\?/, "").split("&")
+        if (patch) dropped.add(patch.name);
+        const pairs = window.location.search.replace(/^\?/, "").split("&")
             .filter(pair => {
                 if (!pair) return false;
-                const key = decodeURIComponent(pair.split("=")[0]);
-                return !this.panels.has(key) && !dropped.has(key);
-            })
-            .join("&");
+                const key = decodeURIComponent(pair.replace(/=.*$/, ""));
+                return !this.panels.has(key) && !dropped.has(key) && !dropParamsOf.some(k => key.startsWith(k + "."));
+            });
+        if (patch?.value) pairs.push(`${encodeSegment(patch.name)}=${encodeSegment(patch.value)}`);
+        return pairs.join("&");
     }
 
-    private format(location: Location, dropParamsOf: string[]): string {
+    private format(location: Location, dropParamsOf: string[], patch?: ParamPatch): string {
         const parts = location.panels.map(p =>
             p.segments.length ? `${encodeSegment(p.key)}=${p.segments.map(encodeSegment).join("/")}` : encodeSegment(p.key));
-        const foreign = this.foreignQuery(dropParamsOf, location.panels.map(p => p.key));
+        const foreign = this.foreignQuery(dropParamsOf, location.panels.map(p => p.key), patch);
         if (foreign) parts.push(foreign);
         return location.path + (parts.length ? "?" + parts.join("&") : "");
     }

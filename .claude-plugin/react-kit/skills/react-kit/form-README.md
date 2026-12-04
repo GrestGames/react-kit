@@ -151,7 +151,9 @@ Bigger forms compose the same primitives — they don't need a different approac
   children); they all share the single `<Form prop={F}>` context, so `F` and
   validation work across tabs. Inside a router panel the active tab is the panel's next
   URL segment (`?user=id/tab`, a nested `Tabs` takes the one after); elsewhere it's
-  local state. The `tabs` array is plain JS — comment it with `//`, not `{/* */}`
+  local state. Two `Tabs` side by side in one panel would share a segment (the router
+  logs an error): give one a `urlKey` to keep it in its own param (`?user=id&user.key=tab`),
+  which also lets a page's `Tabs` deep-link (`?key=tab`). The `tabs` array is plain JS — comment it with `//`, not `{/* */}`
   (JSX comments are only valid inside a JSX tree).
 - **New vs edit may differ.** Render a *minimal* create form (just the fields
   needed to create), then on create hand off to the full edit view (re-open the
