@@ -28,6 +28,7 @@ table.grid th {
     background: var(--rk-bg-subtle);
     white-space: nowrap;
     vertical-align: middle;
+    text-align: left;
 }
 
 table.grid th.sorted {
