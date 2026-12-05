@@ -1,5 +1,5 @@
 import {describe, it, expect, beforeEach, afterEach} from "vitest";
-import {Router, type RouterConfig} from "./Router";
+import {Router, queryPairs, type RouterConfig} from "./Router";
 
 function setUrl(url: string) {
     window.history.replaceState({}, "", url);
@@ -201,5 +201,13 @@ describe("Router query params it doesn't own", () => {
         expect(router.param("code")).toBe("abc");
         router.close("oauth");
         expect(url()).toBe("/org/acme?keep=1");
+    });
+});
+
+describe("queryPairs", () => {
+    it("decodes keys and keeps each pair as written, so a URL rebuilt from them stays readable", () => {
+        const pairs = queryPairs("?org=o1/repos&a%20b=1&flag");
+        expect(pairs.map(p => p.key)).toEqual(["org", "a b", "flag"]);
+        expect(pairs.filter(p => p.key !== "a b").map(p => p.raw).join("&")).toBe("org=o1/repos&flag");
     });
 });
