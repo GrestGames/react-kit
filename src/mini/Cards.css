@@ -15,6 +15,7 @@
     font: inherit;
     text-align: center;
     color: var(--rk-text);
+    text-decoration: none;
     background: var(--rk-bg-raised);
     border: 1px solid var(--rk-border);
     border-radius: var(--rk-radius-lg);
@@ -39,6 +40,15 @@
     background: var(--rk-bg-hover);
 }
 
+.rkCard-clickable:not(.rkCard-selected):active {
+    background: var(--rk-bg-active);
+}
+
+/* Beats base.css a:hover, which would shrink the corners of a link card. */
+a.rkCard:hover {
+    border-radius: var(--rk-radius-lg);
+}
+
 .rkCard-selected {
     border-color: var(--rk-accent);
     background: color-mix(in srgb, var(--rk-accent) 12%, var(--rk-bg-raised));
@@ -56,6 +66,10 @@
     border-color: var(--rk-accent);
     color: var(--rk-accent);
     background: none;
+}
+
+.rkCard-add.rkCard-clickable:active {
+    background: var(--rk-bg-active);
 }
 
 .rkCard-disabled {
