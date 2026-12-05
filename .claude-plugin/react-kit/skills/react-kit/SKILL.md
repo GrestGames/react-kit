@@ -55,7 +55,7 @@ Reach for these before hand-rolling. Exact props live in the source files / `exa
 - Imperative (via `RkOverlayHost`): `RkToast`, `RkConfirm`, `RkAlert`, `RkContextMenu`.
 - Overlay z-index must be `var(--rk-z-overlay)` — never a hardcoded value.
 
-**Feedback** — `TipBox` (+ `SuccessBox`/`WarningBox`/`ErrorBox`/`NeutralTipBox`), `Alert`, `Toast`, `ProgressBar`, `LoadingPopup`, `BatchProgressPopup`.
+**Feedback** — `TipBox` (+ `SuccessBox`/`WarningBox`/`ErrorBox`/`NeutralTipBox`), `Alert`, `Toast`, `ProgressBar`, `Loading` (inline loader bar + optional label; use instead of a raw `.loader` div), `LoadingPopup`, `BatchProgressPopup`.
 
 **Layout & nav** — `Cards`/`Card` (`variant="add"` for a "+" tile; `layout="plain"` drops the centered column and padding so the children lay out the card edge to edge), `Tabs` (`urlKey` persists active tab; lazy `body` factories; `layout="side"` for a compact left nav with `group` headings, `danger` tabs pinned to the bottom and a filter box past 15 tabs, for settings panels with many sections; ARIA tablist with arrow-key navigation; side nav sized by `--rk-tabs-side-width` / `--rk-tabs-side-min-height`), `TopMenu`, `MainArea`, `SidePane` (resizable side panel: controlled `width`/`onWidthChange`, `side="left"|"right"`, `minWidth`/`maxWidth`/`minContentWidth`), `Separator`, `MiniTip`, `StepBar`, `SlideDeck`, `AutoHeight`. Routing: `grest-react-kit/router` (`Router`, `RouterProvider`, `RouterOutlet`, `useRouter`, `useRouteKey`).
 

@@ -5,6 +5,7 @@ import {ApiErrorMessage} from "../ErrorTracker";
 import {FormRoot} from "./FormRoot";
 import {AddToBody} from "../helpers/AddToBody";
 import {CloseGuardContext} from "../mini/PopupPanel";
+import {Loading} from "../mini/Loading";
 import {ERROR, VALIDATION_ERROR} from "@grest-ts/schema";
 import {ApiErrors} from "../ApiError";
 
@@ -23,7 +24,7 @@ export function Form<T>(props: PropsWithChildren<{ prop: FormObject<T>, hideVali
         return <TipBox intent="danger" iconLetter="!"><ApiErrorMessage error={f.getLoadError()}/></TipBox>
     } else if (f.isLoading() && !f.isReloading()) {
         return <div className="formLoading">
-            <div className="loader"></div>
+            <Loading/>
         </div>
     } else {
 

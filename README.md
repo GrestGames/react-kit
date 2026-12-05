@@ -30,7 +30,7 @@ live gallery of all of it (`cd example && npm run dev`).
   `RkOverlayHost`: `RkToast`, `RkContextMenu`, `RkConfirm`/`RkAlert`. All positioned UI uses
   `@floating-ui/react`.
 - **Feedback** — `TipBox` (+ `SuccessBox`/`WarningBox`/`ErrorBox`/`NeutralTipBox`), `Alert`,
-  `Toast`, `ProgressBar`, `LoadingPopup`, `BatchProgressPopup`.
+  `Toast`, `ProgressBar`, `Loading` (inline loader bar + label), `LoadingPopup`, `BatchProgressPopup`.
 - **Layout & nav** — `Cards`/`Card`, `Tabs`, `TopMenu`, `MainArea`, `SidePane` (resizable side panel), `Separator`, `MiniTip`.
 - **Data display** — `Grid` (server-driven sort / page / query), `GridCards`,
   `FileGrid`/`FileGridMini`, `LazyDataSet`, `FileViewer`/`FileIframe`. Formatted text: `Currency`,

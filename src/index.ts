@@ -78,6 +78,7 @@ export * from "./mini/Callout";
 export * from "./mini/Toast";
 export * from "./mini/Dialog";
 export * from "./mini/RkOverlayHost";
+export * from "./mini/Loading";
 export * from "./mini/LoadingPopup";
 export * from "./mini/BatchProgressPopup";
 export * from "./mini/FileViewer";
