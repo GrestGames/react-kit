@@ -21,3 +21,13 @@ describe("PopupPanel initial focus", () => {
         await waitFor(() => expect(document.activeElement).toBe(screen.getByText("first")));
     });
 });
+
+describe("PopupPanel icon", () => {
+    it("draws the icon beside the title and keeps the title as the dialog's name", () => {
+        render(<PopupPanel title="Settings" icon={<img alt="" data-testid="icon"/>} width="600px" onClose={() => {}}>
+            <button>first</button>
+        </PopupPanel>);
+        expect(screen.getByTestId("icon").closest(".panelTitleArea")).not.toBeNull();
+        expect(screen.getByRole("dialog", {name: "Settings"})).toBeTruthy();
+    });
+});

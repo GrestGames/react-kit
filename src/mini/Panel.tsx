@@ -4,6 +4,8 @@ import {useDisableMainPage} from "../MyPage";
 
 export interface Props {
     title?: string;
+    /** Drawn left of the title; sized by the caller. */
+    icon?: ReactNode;
     subTitle?: string;
     width?: string | number,
     children: ReactNode | ReactNode[],
@@ -15,7 +17,7 @@ export interface Props {
     className?: string
 }
 
-export function Panel({children, title, subTitle, width, zIndex, style, className, onClose, onClickTitle, titleId}: Props) {
+export function Panel({children, title, icon, subTitle, width, zIndex, style, className, onClose, onClickTitle, titleId}: Props) {
     const [isDrawnOnce, setIsDrawnOnce] = React.useState(false);
     useEffect(() => {
         setTimeout(() => {
@@ -29,6 +31,7 @@ export function Panel({children, title, subTitle, width, zIndex, style, classNam
 
         <div className="panelTop">
             {title && <div className="panelTitleArea" onClick={onClickTitle} style={{cursor: onClickTitle ? "pointer" : undefined}}>
+                {icon && <span className="panelTitleIcon">{icon}</span>}
                 <span id={titleId} className="panelTitle">{title}</span>
                 {subTitle && <><br/><span className="panelSubTitle">{subTitle}</span></>}
             </div>}

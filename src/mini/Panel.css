@@ -53,6 +53,12 @@
     text-overflow: ellipsis;
 }
 
+.panel .panelTitleIcon {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-right: 10px;
+}
+
 .panel .panelTitle {
     color: var(--rk-text);
     font-size: var(--rk-font-size-gigantic);
