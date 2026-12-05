@@ -1,4 +1,4 @@
-import {Panel, kindLabelId} from "./Panel";
+import {Panel} from "./Panel";
 import {Modal} from "./Modal";
 import {Button} from "../form/buttons/Button";
 import {useOverlayOrder} from "./OverlayStack";
@@ -60,7 +60,7 @@ export function PopupPanel({title, icon, kind, subTitle, width, onClickTitle, on
     // so its scrollbar never disappears), shifting the page left and forcing a horizontal scrollbar.
     // Script focus can match :focus-visible (e.g. deep-link opens), ringing the first control as if selected;
     // only keyboard users get focus on it (1 skips the close button), others get the dialog itself.
-    return <Modal band="panel" order={order} onDismiss={tryClose} lockScroll={false} initialFocus={lastInputWasKeyboard() ? 1 : "dialog"} labelledBy={title ? (kind ? `${kindLabelId(titleId)} ${titleId}` : titleId) : undefined}>
+    return <Modal band="panel" order={order} onDismiss={tryClose} lockScroll={false} initialFocus={lastInputWasKeyboard() ? 1 : "dialog"} labelledBy={title ? titleId : undefined}>
         <CloseGuardContext.Provider value={{register: registerGuard}}>
             <Panel titleId={titleId} title={title} icon={icon} kind={kind} subTitle={subTitle} style={style} width={width} onClickTitle={onClickTitle} onClose={tryClose}>
                 {children}

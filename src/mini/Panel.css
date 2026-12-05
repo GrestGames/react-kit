@@ -46,36 +46,33 @@
 }
 
 .panel .panelTitleArea {
-    padding: 15px 20px 15px 20px;
-    flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.panel .panelTitleText {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.panel .panelTitleArea.panelTitleRich {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 20px;
+    padding: 15px 20px 15px 20px;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
 }
 
-.panel .panelTitleRich .panelTitleText {
-    display: flex;
-    flex-direction: column;
+.panel .panelTitleText {
     min-width: 0;
+}
+
+.panel .panelTitleKind, .panel .panelTitle, .panel .panelSubTitle {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* An icon or kind label makes a two-line header: keep it the height of a plain one. */
+.panel .panelTitleArea.panelTitleRich {
+    padding: 12px 20px;
 }
 
 .panel .panelTitleRich .panelTitle {
     font-size: 20px;
     line-height: 1.15;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .panel .panelTitleIcon {
@@ -85,7 +82,7 @@
 
 .panel .panelTitleKind {
     color: var(--rk-text-secondary);
-    font-size: 11px;
+    font-size: var(--rk-font-size-mini);
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -98,7 +95,6 @@
 }
 
 .panel .panelSubTitle {
-    display: block;
     color: var(--rk-text-secondary);
     font-weight: normal;
 }

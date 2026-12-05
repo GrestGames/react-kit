@@ -39,7 +39,7 @@ export function Panel({children, title, icon, kind, subTitle, width, zIndex, sty
             >
                 {icon && <span className="panelTitleIcon">{icon}</span>}
                 <div className="panelTitleText">
-                    {kind && <span id={titleId && kindLabelId(titleId)} className="panelTitleKind">{kind}</span>}
+                    {kind && <span className="panelTitleKind">{kind}</span>}
                     <span id={titleId} className="panelTitle">{title}</span>
                     {subTitle && <span className="panelSubTitle">{subTitle}</span>}
                 </div>
@@ -53,4 +53,3 @@ export function Panel({children, title, icon, kind, subTitle, width, zIndex, sty
         </div>
     </div>
 }
-export const kindLabelId = (titleId: string) => `${titleId}-kind`;
