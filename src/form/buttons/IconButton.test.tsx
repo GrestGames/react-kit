@@ -13,7 +13,7 @@ describe("IconButton", () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a spinner while an async onClick is in-flight and ignores re-clicks", async () => {
+  it("shows a spinner over the kept icon while an async onClick is in-flight and ignores re-clicks", async () => {
     let resolve: () => void;
     const pending = new Promise<void>((r) => { resolve = r; });
     const handler = vi.fn(() => pending);
@@ -24,14 +24,15 @@ describe("IconButton", () => {
     await userEvent.click(btn);
     expect(handler).toHaveBeenCalledTimes(1);
     expect(btn).toHaveAttribute("aria-busy", "true");
-    expect(btn).not.toHaveTextContent("★");
+    expect(btn.querySelector(".rkIconButtonSpinner")).not.toBeNull();
+    expect(btn).toHaveTextContent("★");
 
     await userEvent.click(btn);
     expect(handler).toHaveBeenCalledTimes(1);
 
     await act(async () => { resolve!(); await pending; });
     expect(btn).not.toHaveAttribute("aria-busy");
-    expect(btn).toHaveTextContent("★");
+    expect(btn.querySelector(".rkIconButtonSpinner")).toBeNull();
   });
 
   it("does not fire when disabled", async () => {

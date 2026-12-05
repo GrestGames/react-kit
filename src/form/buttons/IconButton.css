@@ -1,6 +1,7 @@
 @import "../../css/theme.css";
 
 .rkIconButton {
+    position: relative;
     background: transparent;
     border: none;
     cursor: pointer;
@@ -60,10 +61,23 @@
     cursor: progress;
 }
 
+/* The icon keeps its place, so the button doesn't resize while the spinner shows. */
+.rkIconButtonLoading .rkIconButtonIcon {
+    visibility: hidden;
+}
+
 .rkIconButtonSpinner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.rkIconButtonSpinner > span {
     display: inline-block;
     animation: rkIconButtonSpin 0.8s linear infinite;
-    line-height: 1;
 }
 
 @keyframes rkIconButtonSpin {

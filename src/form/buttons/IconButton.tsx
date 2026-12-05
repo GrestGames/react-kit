@@ -41,6 +41,7 @@ export function IconButton({icon, onClick, title, titleProps, size, color, disab
                 aria-label={typeof title === "string" ? title : undefined}
                 className={cls} style={Object.keys(style).length ? style : undefined}
                 aria-busy={loading || undefined}>
-            {loading ? <span className="rkIconButtonSpinner" aria-hidden>⟳</span> : <span className="rkIconButtonIcon">{icon}</span>}
+            <span className="rkIconButtonIcon">{icon}</span>
+            {loading && <span className="rkIconButtonSpinner" aria-hidden><span>⟳</span></span>}
         </button>);
 }
