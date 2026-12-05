@@ -6,6 +6,8 @@ export interface Props {
     title?: string;
     /** Drawn left of the title; sized by the caller. */
     icon?: ReactNode;
+    /** What the title names (e.g. "Workspace"), shown as a small label above it. */
+    kind?: string;
     subTitle?: string;
     width?: string | number,
     children: ReactNode | ReactNode[],
@@ -17,7 +19,7 @@ export interface Props {
     className?: string
 }
 
-export function Panel({children, title, icon, subTitle, width, zIndex, style, className, onClose, onClickTitle, titleId}: Props) {
+export function Panel({children, title, icon, kind, subTitle, width, zIndex, style, className, onClose, onClickTitle, titleId}: Props) {
     const [isDrawnOnce, setIsDrawnOnce] = React.useState(false);
     useEffect(() => {
         setTimeout(() => {
@@ -30,10 +32,17 @@ export function Panel({children, title, icon, subTitle, width, zIndex, style, cl
     return <div className={"panel" + (isDrawnOnce ? " " : " panelInit") + (className ? " " + className : "")} style={{width: width, zIndex: zIndex || 100, ...style}}>
 
         <div className="panelTop">
-            {title && <div className="panelTitleArea" onClick={onClickTitle} style={{cursor: onClickTitle ? "pointer" : undefined}}>
+            {title && <div
+                className={"panelTitleArea" + (icon || kind ? " panelTitleRich" : "")}
+                onClick={onClickTitle}
+                style={{cursor: onClickTitle ? "pointer" : undefined}}
+            >
                 {icon && <span className="panelTitleIcon">{icon}</span>}
-                <span id={titleId} className="panelTitle">{title}</span>
-                {subTitle && <><br/><span className="panelSubTitle">{subTitle}</span></>}
+                <div className="panelTitleText">
+                    {kind && <span id={titleId && kindLabelId(titleId)} className="panelTitleKind">{kind}</span>}
+                    <span id={titleId} className="panelTitle">{title}</span>
+                    {subTitle && <span className="panelSubTitle">{subTitle}</span>}
+                </div>
             </div>}
 
             {onClose && <button type="button" className="closeButton" aria-label="Close" onClick={onClose}>X</button>}
@@ -44,3 +53,4 @@ export function Panel({children, title, icon, subTitle, width, zIndex, style, cl
         </div>
     </div>
 }
+export const kindLabelId = (titleId: string) => `${titleId}-kind`;

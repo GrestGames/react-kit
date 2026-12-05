@@ -1,4 +1,4 @@
-import {Panel} from "./Panel";
+import {Panel, kindLabelId} from "./Panel";
 import {Modal} from "./Modal";
 import {Button} from "../form/buttons/Button";
 import {useOverlayOrder} from "./OverlayStack";
@@ -17,6 +17,8 @@ export interface Props2 {
     title?: string;
     /** Drawn left of the title; sized by the caller. */
     icon?: ReactNode;
+    /** What the title names (e.g. "Workspace"), shown as a small label above it. */
+    kind?: string;
     subTitle?: string;
     width: string;
     onClickTitle?: () => void;
@@ -25,7 +27,7 @@ export interface Props2 {
     style?: CSSProperties;
 }
 
-export function PopupPanel({title, icon, subTitle, width, onClickTitle, onClose, style, children}: Props2) {
+export function PopupPanel({title, icon, kind, subTitle, width, onClickTitle, onClose, style, children}: Props2) {
     const guardsRef = useRef<Set<CloseGuardFn>>(new Set());
     const [showConfirm, setShowConfirm] = useState(false);
     const [clickPos, setClickPos] = useState<{x: number, y: number}>({x: 0, y: 0});
@@ -58,9 +60,9 @@ export function PopupPanel({title, icon, subTitle, width, onClickTitle, onClose,
     // so its scrollbar never disappears), shifting the page left and forcing a horizontal scrollbar.
     // Script focus can match :focus-visible (e.g. deep-link opens), ringing the first control as if selected;
     // only keyboard users get focus on it (1 skips the close button), others get the dialog itself.
-    return <Modal band="panel" order={order} onDismiss={tryClose} lockScroll={false} initialFocus={lastInputWasKeyboard() ? 1 : "dialog"} labelledBy={title ? titleId : undefined}>
+    return <Modal band="panel" order={order} onDismiss={tryClose} lockScroll={false} initialFocus={lastInputWasKeyboard() ? 1 : "dialog"} labelledBy={title ? (kind ? `${kindLabelId(titleId)} ${titleId}` : titleId) : undefined}>
         <CloseGuardContext.Provider value={{register: registerGuard}}>
-            <Panel titleId={titleId} title={title} icon={icon} subTitle={subTitle} style={style} width={width} onClickTitle={onClickTitle} onClose={tryClose}>
+            <Panel titleId={titleId} title={title} icon={icon} kind={kind} subTitle={subTitle} style={style} width={width} onClickTitle={onClickTitle} onClose={tryClose}>
                 {children}
             </Panel>
         </CloseGuardContext.Provider>

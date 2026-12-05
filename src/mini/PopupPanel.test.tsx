@@ -22,12 +22,12 @@ describe("PopupPanel initial focus", () => {
     });
 });
 
-describe("PopupPanel icon", () => {
-    it("draws the icon beside the title and keeps the title as the dialog's name", () => {
-        render(<PopupPanel title="Settings" icon={<img alt="" data-testid="icon"/>} width="600px" onClose={() => {}}>
+describe("PopupPanel icon and kind", () => {
+    it("draws the icon and the kind label beside the title, and names the dialog by both", () => {
+        render(<PopupPanel kind="Workspace" title="Dev" icon={<img alt="" data-testid="icon"/>} width="600px" onClose={() => {}}>
             <button>first</button>
         </PopupPanel>);
         expect(screen.getByTestId("icon").closest(".panelTitleArea")).not.toBeNull();
-        expect(screen.getByRole("dialog", {name: "Settings"})).toBeTruthy();
+        expect(screen.getByRole("dialog", {name: "Workspace Dev"})).toBeTruthy();
     });
 });
