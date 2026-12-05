@@ -72,8 +72,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    animation: rkIconButtonSpin 0.8s linear infinite;
     line-height: 1;
+}
+
+.rkIconButtonSpinner > span {
+    display: inline-block;
+    animation: rkIconButtonSpin 0.8s linear infinite;
 }
 
 @keyframes rkIconButtonSpin {
