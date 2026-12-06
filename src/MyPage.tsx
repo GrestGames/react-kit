@@ -22,7 +22,8 @@ export function disableMainArea() {
     window.scroll({top: 0})
     const page = document.getElementsByClassName("main") as HTMLCollectionOf<HTMLDivElement>
     document.body.style.overflow = "hidden";
-    document.body.style.height = window.innerHeight + "px";
+    // Tracks the viewport: a pixel snapshot goes stale when the window shrinks with a panel open, adding a page scrollbar.
+    document.body.style.height = "100dvh";
     for (let i = 0; i < page.length; i++) {
         page[i].style.position = "relative";
         page[i].style.top = (-lastScrollPos) + "px";
