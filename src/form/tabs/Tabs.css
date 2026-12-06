@@ -184,6 +184,9 @@
     flex: 1;
     min-width: 0;
     padding-left: 16px;
+    /* Headroom inside the scroll box for title-line actions taller than the title; the layout stays put. */
+    padding-top: 4px;
+    margin-top: -4px;
 }
 
 @media (width > 768px) {
@@ -267,6 +270,7 @@
 .tabsArea.tabsDrill > .tabsContent {
     position: relative;
     padding: 0;
+    margin-top: 0;
 }
 
 .tabsArea.tabsDrill > .tabsContent > .tabsTitleRow {
