@@ -18,7 +18,7 @@ export const PillButton = forwardRef<HTMLButtonElement, PillButtonProps>(functio
         borderColor: `var(--rk-${intent}-soft-border)`,
     } as CSSProperties;
     // active solid fill color passed as CSS var so .pillBtn.active rule can pick it up
-    const fillVar = {"--pillBtn-fill": intent === "default" ? "var(--rk-bg-raised)" : `var(--rk-${intent}-fill)`} as CSSProperties;
+    const fillVar = {"--pillBtn-fill": `var(--rk-${intent}-fill)`} as CSSProperties;
 
     let cls = "pillBtn";
     if (dotted) cls += " pillDotted";
