@@ -10,7 +10,7 @@ export function useDisableMainPage() {
         return () => {
             enableMainArea();
         }
-    })
+    }, [])
 }
 
 let noOfDisables = 0;
@@ -18,6 +18,8 @@ let lastScrollPos: number;
 
 export function disableMainArea() {
     noOfDisables++;
+    // Only the first lock saves the position: by the second the page is already scrolled to 0.
+    if (noOfDisables > 1) return;
     lastScrollPos = window.scrollY;
     window.scroll({top: 0})
     const page = document.getElementsByClassName("main") as HTMLCollectionOf<HTMLDivElement>
