@@ -18,6 +18,8 @@ interface ActionMenuProps extends ToolTipSupported {
     trigger?: ReactNode;
     /** Color of the default trigger. */
     triggerColor?: string;
+    /** "outline": the trigger looks like a small outline `Button`, for a labelled menu button. */
+    appearance?: "ghost" | "outline";
 }
 
 /**
@@ -29,7 +31,7 @@ interface ActionMenuProps extends ToolTipSupported {
  * picks the preferred side+alignment, then flip up / shift in / cap height + scroll
  * keep it on-screen when the preferred side has no room.
  */
-export function ActionMenu({items, placement = "bottom-end", trigger = "⋯", triggerColor, title, titleProps}: ActionMenuProps) {
+export function ActionMenu({items, placement = "bottom-end", trigger = "⋯", triggerColor, appearance = "ghost", title, titleProps}: ActionMenuProps) {
     const [open, setOpen] = useState(false);
     const [dark, setDark] = useState(false);
 
@@ -67,7 +69,7 @@ export function ActionMenu({items, placement = "bottom-end", trigger = "⋯", tr
     };
 
     const tipLabel = typeof title === "string" ? title : "Actions";
-    const triggerEl = <div ref={refs.setReference} className="tv2ActionMenuBtn" role="button" tabIndex={0}
+    const triggerEl = <div ref={refs.setReference} className={"tv2ActionMenuBtn" + (appearance === "outline" ? " tv2ActionMenuBtnOutline" : "")} role="button" tabIndex={0}
              aria-haspopup="menu" aria-expanded={open} aria-label={tipLabel}
              style={triggerColor ? {color: triggerColor} : undefined}
              onClick={() => open ? close() : openMenu()} onKeyDown={onTriggerKey}>{trigger}</div>;

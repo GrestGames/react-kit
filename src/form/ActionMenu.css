@@ -24,6 +24,24 @@
     border-color: var(--rk-border);
 }
 
+.tv2ActionMenuBtn.tv2ActionMenuBtnOutline {
+    gap: 6px;
+    height: auto;
+    padding: 5px 8px;
+    color: var(--rk-accent);
+    border-color: var(--rk-accent);
+    border-radius: 5px;
+    font-family: var(--rk-font);
+    font-size: var(--rk-font-size-small);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tv2ActionMenuBtn.tv2ActionMenuBtnOutline:hover {
+    background: var(--rk-accent);
+    color: var(--rk-text-on-accent);
+}
+
 .tv2ActionMenuBtn:focus-visible {
     outline: 2px solid var(--rk-border-focus);
     outline-offset: 1px;

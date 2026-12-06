@@ -50,7 +50,7 @@ Reach for these before hand-rolling. Exact props live in the source files / `exa
 **Forms** — `useAsyncForm` + `<Form prop={F}>` bind a grest-ts schema; validation surfaces automatically per field. `DeleteObjectSection` for delete flows. **Read `form-README.md` (this skill dir) before writing any create/edit form** — it covers the schema-first pattern and the traps (`orUndefined` vs required, `IsUnion` vs `IsDiscriminated`, file uploads, multi-tab forms).
 
 **Overlays** — declarative wrappers and imperative singletons; all positioned UI uses `@floating-ui/react`, never hand-rolled rect math.
-- `ToolTip` (`anchor="cursor"` default or `anchor="target"` — use instead of native `title`), `ContextMenu` (right-click) + `ActionMenu`, `Popover`, `PopupPanel`, `Panel`, `Dialog`, `Modal`.
+- `ToolTip` (`anchor="cursor"` default or `anchor="target"` — use instead of native `title`), `ContextMenu` (right-click) + `ActionMenu` (`appearance="outline"` for a labelled menu button), `Popover`, `PopupPanel`, `Panel`, `Dialog`, `Modal`.
 - Click popups: `useAnchoredPopup` / `wrapWithPopup` (`placement` incl. `"over"` the trigger), `usePillPopup`.
 - Imperative (via `RkOverlayHost`): `RkToast`, `RkConfirm`, `RkAlert`, `RkContextMenu`.
 - Overlay z-index must be `var(--rk-z-overlay)` — never a hardcoded value.
