@@ -22,6 +22,11 @@ describe("ActionMenu", () => {
     expect(trigger.style.color).toBe("rgb(255, 0, 0)");
   });
 
+  it("styles the trigger as an outline button with appearance=outline", () => {
+    render(<ActionMenu items={[{ label: "X" }]} trigger="Switch" appearance="outline" />);
+    expect(screen.getByRole("button")).toHaveClass("tv2ActionMenuBtn", "tv2ActionMenuBtnOutline");
+  });
+
   it("positions with @floating-ui at the requested placement", async () => {
     render(<ActionMenu items={[{ label: "X" }]} placement="top" />);
     await userEvent.click(screen.getByRole("button"));
