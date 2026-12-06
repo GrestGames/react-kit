@@ -108,16 +108,6 @@
     flex-direction: column;
 }
 
-.tabsArea.tabsSide > .tabsMenu .tabsFilter {
-    font: inherit;
-    margin: 0 0 6px;
-    padding: 3px 8px;
-    border: 1px solid var(--rk-border);
-    border-radius: var(--rk-radius-sm);
-    background: var(--rk-bg-surface);
-    color: var(--rk-text);
-}
-
 .tabsArea.tabsSide > .tabsMenu .tab,
 .tabsArea.tabsSide > .tabsMenu .tabSelected {
     top: 0;
@@ -272,11 +262,6 @@
 
 .tabsArea.tabsDrill > .tabsMenu .tabsGroup:first-child {
     padding-top: 4px;
-}
-
-.tabsArea.tabsDrill > .tabsMenu .tabsFilter {
-    min-height: 40px;
-    font-size: 16px;
 }
 
 .tabsArea.tabsDrill > .tabsContent {

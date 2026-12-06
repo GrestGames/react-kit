@@ -61,22 +61,6 @@ describe("Tabs side layout", () => {
         await userEvent.keyboard("{ArrowDown}");
         expect(screen.getByRole("tab", {name: "General"})).toHaveFocus();
     });
-
-    it("filters by title or group once there are more than 15 tabs", async () => {
-        const many = Array.from({length: 16}, (_, i): Tab => ({urlKey: "t" + i, title: "Tab " + i, group: i < 8 ? "Alpha" : "Beta", body: () => "body " + i}));
-        renderTabs(many);
-        await userEvent.type(screen.getByRole("searchbox"), "beta");
-        expect(screen.getAllByRole("tab")).toHaveLength(8);
-        await userEvent.clear(screen.getByRole("searchbox"));
-        await userEvent.type(screen.getByRole("searchbox"), "tab 12{Enter}");
-        expect(screen.getAllByRole("tab").map(t => t.textContent)).toEqual(["Tab 12"]);
-        expect(tab()).toBe("t12");
-    });
-
-    it("has no filter with 15 tabs or fewer", () => {
-        renderTabs(tabs);
-        expect(screen.queryByRole("searchbox")).toBeNull();
-    });
 });
 
 describe("Tabs side layout on mobile", () => {

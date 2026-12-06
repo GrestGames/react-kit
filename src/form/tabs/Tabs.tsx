@@ -4,9 +4,6 @@ import {useIsMobile} from "../../responsive/useResponsive";
 import {IconButton} from "../buttons/IconButton";
 import "./Tabs.css"
 
-/** The side layout gets a filter box above this many visible tabs. */
-const SEARCH_FROM = 15;
-
 /** Inside a router panel the selection is the panel's next URL segment (`?user=id/tab/nestedTab`);
  *  elsewhere it's local state. */
 export interface Props {
@@ -40,7 +37,6 @@ export function Tabs({tabs, defaultTab = "", layout = "top", urlKey}: Props) {
     const slot = useRouteSlot();
     const [localTab, setLocalTab] = useState<string>();
     const [ready, setReady] = useState(false);
-    const [filter, setFilter] = useState("");
     const baseId = useId();
     const isMobile = useIsMobile();
     const areaRef = useRef<HTMLDivElement>(null);
@@ -126,10 +122,8 @@ export function Tabs({tabs, defaultTab = "", layout = "top", urlKey}: Props) {
     }, [current, side, drill]);
 
     const visible = tabs.filter(t => t && t.isVisible)
-    const needle = side && visible.length > SEARCH_FROM ? filter.trim().toLowerCase() : ""
-    const shown = needle ? visible.filter(t => t.title.toLowerCase().includes(needle) || t.group?.toLowerCase().includes(needle)) : visible
-    const main = side ? shown.filter(t => !t.danger) : shown
-    const danger = side ? shown.filter(t => t.danger) : []
+    const main = side ? visible.filter(t => !t.danger) : visible
+    const danger = side ? visible.filter(t => t.danger) : []
     const order = [...main, ...danger]
     const tabId = (key: string) => `${baseId}-tab-${key}`
     const focusKey = order.some(t => t.urlKey === current) ? current : order[0]?.urlKey
@@ -179,9 +173,6 @@ export function Tabs({tabs, defaultTab = "", layout = "top", urlKey}: Props) {
         }
         return <div className={"tabsArea tabsSide" + (drill ? " tabsDrill" : "")}>
             <nav className="tabsMenu">
-                {visible.length > SEARCH_FROM && <input className="tabsFilter" type="search" placeholder="Filter" aria-label="Filter sections"
-                                                        value={filter} onChange={e => setFilter(e.target.value)}
-                                                        onKeyDown={e => { if (e.key === "Enter" && order[0]) { e.preventDefault(); pick(order[0].urlKey) } }}/>}
                 <div className="tabsList" {...listProps}>
                     {main.map((t, i) => <Fragment key={"tab-" + t.urlKey}>
                         {t.group && t.group !== main[i - 1]?.group && <div className="tabsGroup" role="presentation">{t.group}</div>}
