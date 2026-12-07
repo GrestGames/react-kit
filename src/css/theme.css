@@ -172,8 +172,9 @@
     --rk-z-modal: 2000;
     --rk-z-popover: 9001;
     --rk-z-menu: 10000;
-    --rk-z-tooltip: 13000;
     --rk-z-overlay: 2147483000;
+    /* Above every overlay band and its stacked offsets (a tooltip in a top-band Modal), below the shield. It takes no pointer. */
+    --rk-z-tooltip: 2147483600;
     --rk-z-shield: 2147483647;
 }
 
