@@ -603,6 +603,22 @@ describe("Grid expand", () => {
         expect(view.queryByText("more about Beta")).toBeNull();
     });
 
+    it("a double-click opens and closes though it selects a word; a drag that selected text doesn't toggle", async () => {
+        const view = open("table");
+        const alpha = await view.findByText("Alpha");
+        const selectAlpha = () => window.getSelection()?.selectAllChildren(alpha);
+
+        fireEvent.click(alpha, {detail: 1});
+        selectAlpha();
+        fireEvent.click(alpha, {detail: 2});
+        expect(view.queryByText("more about Alpha")).toBeNull();
+
+        selectAlpha();
+        fireEvent.click(alpha, {detail: 1});
+        expect(view.queryByText("more about Alpha")).toBeNull();
+        window.getSelection()?.removeAllRanges();
+    });
+
     it("in the list it opens inside the row, and its own clicks keep it open", async () => {
         const view = open("list");
         await waitFor(() => expect(view.getByText("Gamma")).toBeTruthy());

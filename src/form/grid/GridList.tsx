@@ -21,7 +21,7 @@ const headerAction = (f: GridField<any>): ReactNode => {
 const CONTROLS = "a, button, input, select, textarea, label, summary, [tabindex], [role=button], [role=link], [role=checkbox], [role=switch], [role=menuitem]";
 
 /** Click and Enter/Space handlers for a clickable row. Clicks on the row's own controls, and a drag that
- *  selected its text, are left alone; the row itself may carry a tabindex. */
+ *  selected its text, are left alone (each click of a double-click counts); the row itself may carry a tabindex. */
 export const rowHandlers = <T,>(onRowClick: (row: T) => void, row: T) => ({
     onClick: (e: MouseEvent<HTMLElement>) => {
         const row$ = e.currentTarget, target = e.target as Element;
@@ -29,7 +29,8 @@ export const rowHandlers = <T,>(onRowClick: (row: T) => void, row: T) => ({
         const selection = window.getSelection();
         // Portalled popups bubble through the React tree, so the target can be outside the row.
         if (!row$.contains(target) || (control && control !== row$ && row$.contains(control))) return;
-        if (selection && !selection.isCollapsed && row$.contains(selection.anchorNode)) return;
+        // A double-click selects a word on its second press, so only a single click (a drag's end) yields to a selection.
+        if (e.detail < 2 && selection && !selection.isCollapsed && row$.contains(selection.anchorNode)) return;
         onRowClick(row);
     },
     onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
