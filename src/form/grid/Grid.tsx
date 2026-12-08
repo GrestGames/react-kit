@@ -59,9 +59,6 @@ interface GridProps<T extends { id: string | number }, Q> {
     /** A row's click opens this under it (one at a time), across the table or in the list row; a second click closes
      *  it. `onRowClick` still fires. */
     expand?: (row: T) => ReactNode;
-    /** Makes the open rows the caller's, any number of them: a row's click hands `onChange` the ids with that row's
-     *  toggled. */
-    expanded?: { ids: ReadonlySet<T["id"]>, onChange: (ids: ReadonlySet<T["id"]>) => void };
 
     /** Alternative blocks/card view renderer. When provided and viewMode is "blocks", renders this instead of the table. */
     blocksView?: (rows: T[]) => ReactNode;
@@ -128,7 +125,6 @@ export function Grid<T extends { id: string | number }, Q>({
                                                                            onRowClick,
                                                                            listRow,
                                                                            expand,
-                                                                           expanded,
                                                                            blocksView,
                                                                            viewMode,
                                                                            reloadKey,
@@ -140,16 +136,14 @@ export function Grid<T extends { id: string | number }, Q>({
     const [measureRef, narrow] = useNarrowerThan<HTMLDivElement>(LIST_BELOW_PX);
     const listMode = layout === "list" || (layout !== "table" && narrow === true);
     const [filtersOpen, setFiltersOpen] = useState<boolean>();
-    const [ownExpanded, setOwnExpanded] = useState<T["id"]>();
+    const [expanded, setExpanded] = useState<T["id"]>();
     const rowClick = expand
         ? (row: T) => {
-            if (expanded) expanded.onChange(toggled(expanded.ids, row.id));
-            else setOwnExpanded(id => id === row.id ? undefined : row.id);
+            setExpanded(id => id === row.id ? undefined : row.id);
             onRowClick?.(row);
         }
         : onRowClick;
-    const isOpen = (row: T) => expanded ? expanded.ids.has(row.id) : row.id === ownExpanded;
-    const expansion = expand && ((row: T) => isOpen(row) ? expand(row) : undefined);
+    const expansion = expand && ((row: T) => row.id === expanded ? expand(row) : undefined);
 
     const sameIdRowSpan = (field: keyof T, row: T, no: number, data: T[]) => {
         let i = 1;
@@ -542,12 +536,6 @@ export function Grid<T extends { id: string | number }, Q>({
         )}
         </ButtonAppearanceContext.Provider>
     </div>
-}
-
-function toggled<I>(ids: ReadonlySet<I>, id: I): ReadonlySet<I> {
-    const next = new Set(ids);
-    if (!next.delete(id)) next.add(id);
-    return next;
 }
 
 /** Numbers by value, the rest as text with digits by value; an empty value goes last either way. */

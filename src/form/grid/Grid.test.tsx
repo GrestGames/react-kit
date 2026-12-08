@@ -659,18 +659,4 @@ describe("Grid rows", () => {
         expect(names(view.container)).toEqual(["bash", "chrome", "node", "vite"]);
         expect(view.container.querySelector(".gridReloading, .gridReloadBar, .loader")).toBeNull();
     });
-
-    it("with `expanded`, several rows stay open and a click hands back the ids with that row toggled", async () => {
-        const onChange = vi.fn();
-        const view = render(<Grid<P, any> rows={procs} hideFooter layout="table" fields={fields}
-                                          expand={p => <span>more about {p.name}</span>}
-                                          expanded={{ids: new Set([1, 3]), onChange}}/>);
-        await waitFor(() => expect(view.getByText("more about node")).toBeTruthy());
-        expect(view.getByText("more about vite")).toBeTruthy();
-
-        fireEvent.click(view.getByText("chrome"));
-        expect(onChange).toHaveBeenLastCalledWith(new Set([1, 3, 2]));
-        fireEvent.click(view.getByText("node"));
-        expect(onChange).toHaveBeenLastCalledWith(new Set([3]));
-    });
 });
