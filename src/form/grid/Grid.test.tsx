@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from "vitest";
 import {render, screen, act, waitFor, fireEvent} from "@testing-library/react";
-import {Grid} from "./Grid";
+import {Grid, type GridOrderBy} from "./Grid";
 import {Tracker} from "../../EntityTracker";
 
 type Row = {id: string, name: string}
@@ -658,5 +658,21 @@ describe("Grid rows", () => {
         view.rerender(<Grid<P, any> rows={[...procs, {id: 4, name: "bash", cpu: 1}]} hideFooter filtersUrlKeyName="procs" fields={fields}/>);
         expect(names(view.container)).toEqual(["bash", "chrome", "node", "vite"]);
         expect(view.container.querySelector(".gridReloading, .gridReloadBar, .loader")).toBeNull();
+    });
+    it("sorts by the caller's orderBy, and a remount keeps the one the caller kept", async () => {
+        let kept: GridOrderBy = {field: "cpu", dir: "desc"};
+        const grid = () => <Grid<P, any> rows={procs} hideFooter filtersUrlKeyName="procs" fields={fields} orderBy={kept}
+                                          onOrderChange={o => kept = o}/>;
+        const view = render(grid());
+        await waitFor(() => expect(names(view.container)).toEqual(["vite", "node", "chrome"]));
+
+        fireEvent.click(screen.getByText("Name"));
+        expect(kept).toEqual({field: "name", dir: "asc"});
+        view.rerender(grid());
+        expect(names(view.container)).toEqual(["chrome", "node", "vite"]);
+
+        view.unmount();
+        const again = render(grid());
+        await waitFor(() => expect(names(again.container)).toEqual(["chrome", "node", "vite"]));
     });
 });
