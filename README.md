@@ -32,7 +32,7 @@ live gallery of all of it (`cd example && npm run dev`).
 - **Feedback** — `TipBox` (+ `SuccessBox`/`WarningBox`/`ErrorBox`/`NeutralTipBox`), `Alert`,
   `Toast`, `ProgressBar`, `Loading` (inline loader bar + label), `LoadingPopup`, `BatchProgressPopup`.
 - **Layout & nav** — `Cards`/`Card`, `Tabs`, `TopMenu`, `MainArea`, `SidePane` (resizable side panel), `Separator`, `MiniTip`.
-- **Data display** — `Grid` (server-driven sort / page / query), `GridCards`,
+- **Data display** — `Grid` (server-driven sort / page / query, or `rows` the caller holds, sorted in place), `GridCards`,
   `FileGrid`/`FileGridMini`, `LazyDataSet`, `FileViewer`/`FileIframe`. Formatted text: `Currency`,
   `Percent`, `Sq`, `FileSize`, `RelativeDate`, `DatePast`.
 - **Hooks & utils** — async state (`useAsyncState`, `useAsyncEffect`, `useOnlyLatestResult`),

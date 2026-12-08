@@ -615,3 +615,46 @@ describe("Grid expand", () => {
         expect(view.getByText("more about Gamma")).toBeTruthy();
     });
 });
+
+describe("Grid rows", () => {
+    type P = {id: number, name: string, cpu: number | undefined}
+    const procs: P[] = [
+        {id: 1, name: "node", cpu: 5},
+        {id: 2, name: "chrome", cpu: undefined},
+        {id: 3, name: "vite", cpu: 40},
+    ];
+    const fields = [
+        {title: "Name", value: "name" as const, sortName: "name" as const},
+        {title: "CPU", value: (p: P) => p.cpu === undefined ? "" : `${p.cpu}%`, sortName: "cpu" as const, sortDir: "desc" as const},
+    ];
+    const names = (container: HTMLElement) =>
+        Array.from(container.querySelectorAll("table.grid tr")).slice(1).map(tr => tr.querySelector("td")?.textContent);
+
+    it("sorts the caller's rows by the clicked header, empty values last, and shows a new array without a reload", async () => {
+        const view = render(<Grid<P, any> rows={procs} hideFooter filtersUrlKeyName="procs" fields={fields}/>);
+        await waitFor(() => expect(names(view.container)).toEqual(["node", "chrome", "vite"]));
+
+        fireEvent.click(screen.getByText("CPU"));
+        expect(names(view.container)).toEqual(["vite", "node", "chrome"]);
+        fireEvent.click(screen.getByText("Name"));
+        expect(names(view.container)).toEqual(["chrome", "node", "vite"]);
+
+        view.rerender(<Grid<P, any> rows={[...procs, {id: 4, name: "bash", cpu: 1}]} hideFooter filtersUrlKeyName="procs" fields={fields}/>);
+        expect(names(view.container)).toEqual(["bash", "chrome", "node", "vite"]);
+        expect(view.container.querySelector(".gridReloading, .gridReloadBar, .loader")).toBeNull();
+    });
+
+    it("with `expanded`, several rows stay open and a click hands back the ids with that row toggled", async () => {
+        const onChange = vi.fn();
+        const view = render(<Grid<P, any> rows={procs} hideFooter layout="table" fields={fields}
+                                          expand={p => <span>more about {p.name}</span>}
+                                          expanded={{ids: new Set([1, 3]), onChange}}/>);
+        await waitFor(() => expect(view.getByText("more about node")).toBeTruthy());
+        expect(view.getByText("more about vite")).toBeTruthy();
+
+        fireEvent.click(view.getByText("chrome"));
+        expect(onChange).toHaveBeenLastCalledWith(new Set([1, 3, 2]));
+        fireEvent.click(view.getByText("node"));
+        expect(onChange).toHaveBeenLastCalledWith(new Set([3]));
+    });
+});

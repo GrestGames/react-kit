@@ -18,14 +18,22 @@ type FilterState<Q> = Q & GridQuery;
 /** Below this width of its own the grid renders as a list. */
 const LIST_BELOW_PX = 600;
 
-export interface Props<T extends { id: string | number }, Q> {
-    fields: GridField<T>[]
+export type Props<T extends { id: string | number }, Q> = GridProps<T, Q> & ({
     /** Grid injects `limit`/`orderBy`, and `id` when a tracker asks for one row
      *  back — honour `input.id` or `tracker.update(id)` patches the wrong row.
      *  Return `nextCursor` to page by token instead of offset: Grid sends it back as
      *  `input.cursor` on the next page and treats its absence as the end of the list. */
     load: (input: Q & GridQuery) => Promise<{ rows: T[], nextCursor?: string }>
+    rows?: never
+} | {
+    /** Rows the caller holds, such as a live list: each new array shows as it is, with no reload, sorted by the
+     *  header the user clicked. Filters are the caller's to apply. */
+    rows: T[]
+    load?: never
+})
 
+interface GridProps<T extends { id: string | number }, Q> {
+    fields: GridField<T>[]
     onData?: (rows: T[]) => void,
 
     defaultOrderBy?: GridOrderBy;
@@ -51,6 +59,9 @@ export interface Props<T extends { id: string | number }, Q> {
     /** A row's click opens this under it (one at a time), across the table or in the list row; a second click closes
      *  it. `onRowClick` still fires. */
     expand?: (row: T) => ReactNode;
+    /** Makes the open rows the caller's, any number of them: a row's click hands `onChange` the ids with that row's
+     *  toggled. */
+    expanded?: { ids: ReadonlySet<T["id"]>, onChange: (ids: ReadonlySet<T["id"]>) => void };
 
     /** Alternative blocks/card view renderer. When provided and viewMode is "blocks", renders this instead of the table. */
     blocksView?: (rows: T[]) => ReactNode;
@@ -100,6 +111,7 @@ export interface GridField<T> {
 
 export function Grid<T extends { id: string | number }, Q>({
                                                                            load,
+                                                                           rows,
                                                                            filtersForm,
                                                                            searchForm,
                                                                            summaryForm,
@@ -116,6 +128,7 @@ export function Grid<T extends { id: string | number }, Q>({
                                                                            onRowClick,
                                                                            listRow,
                                                                            expand,
+                                                                           expanded,
                                                                            blocksView,
                                                                            viewMode,
                                                                            reloadKey,
@@ -127,14 +140,16 @@ export function Grid<T extends { id: string | number }, Q>({
     const [measureRef, narrow] = useNarrowerThan<HTMLDivElement>(LIST_BELOW_PX);
     const listMode = layout === "list" || (layout !== "table" && narrow === true);
     const [filtersOpen, setFiltersOpen] = useState<boolean>();
-    const [expanded, setExpanded] = useState<T["id"]>();
+    const [ownExpanded, setOwnExpanded] = useState<T["id"]>();
     const rowClick = expand
         ? (row: T) => {
-            setExpanded(id => id === row.id ? undefined : row.id);
+            if (expanded) expanded.onChange(toggled(expanded.ids, row.id));
+            else setOwnExpanded(id => id === row.id ? undefined : row.id);
             onRowClick?.(row);
         }
         : onRowClick;
-    const expansion = expand && ((row: T) => row.id === expanded ? expand(row) : undefined);
+    const isOpen = (row: T) => expanded ? expanded.ids.has(row.id) : row.id === ownExpanded;
+    const expansion = expand && ((row: T) => isOpen(row) ? expand(row) : undefined);
 
     const sameIdRowSpan = (field: keyof T, row: T, no: number, data: T[]) => {
         let i = 1;
@@ -225,7 +240,7 @@ export function Grid<T extends { id: string | number }, Q>({
         }
     }, [])
     useEffect(() => {
-        if (!filter) {
+        if (!filter || !load) {
             return undefined;
         }
         const wanted = filter.limit![1] - filter.limit![0];
@@ -285,7 +300,7 @@ export function Grid<T extends { id: string | number }, Q>({
             reload();
             return;
         }
-        if (operation === TrackerOperation.UPDATE) {
+        if (operation === TrackerOperation.UPDATE && load) {
             load({...filter, id: id, orderBy: undefined, limit: [0, 1]} as FilterState<Q>)
                 .then((res) => {
                     // @TODO Possible can update with outdated version here, if race condition happens.
@@ -367,12 +382,12 @@ export function Grid<T extends { id: string | number }, Q>({
 
     /* ── Footer status rows (shared between table and card modes) ── */
 
-    const isEmpty = dataState.state === AsyncState.OK && data && data.length === 0;
-    const loadingState = dataState.state === AsyncState.LOADING || dataState.state === AsyncState.INIT;
+    const isEmpty = rows ? rows.length === 0 : dataState.state === AsyncState.OK && data && data.length === 0;
+    const loadingState = !rows && (dataState.state === AsyncState.LOADING || dataState.state === AsyncState.INIT);
     // Keep the previous rows on screen during a reload (filter/sort change) so the table
     // doesn't collapse to a loader and reflow. Only the first load (no prior rows) shows the loader.
     const reloading = loadingState && data === undefined && lastRowsRef.current !== undefined;
-    const displayData = data !== undefined ? data : (reloading ? lastRowsRef.current : undefined);
+    const displayData = rows ? sortRows(rows, filter.orderBy) : data !== undefined ? data : (reloading ? lastRowsRef.current : undefined);
     const isLoading = loadingState && !reloading;
     // Both read the last completed load's verdict, and the footer counts displayData (current
     // rows, or the previous rows during a reload), so the "Load more" row and the "No more rows"
@@ -527,6 +542,25 @@ export function Grid<T extends { id: string | number }, Q>({
         )}
         </ButtonAppearanceContext.Provider>
     </div>
+}
+
+function toggled<I>(ids: ReadonlySet<I>, id: I): ReadonlySet<I> {
+    const next = new Set(ids);
+    if (!next.delete(id)) next.add(id);
+    return next;
+}
+
+/** Numbers by value, the rest as text with digits by value; an empty value goes last either way. */
+function sortRows<T>(rows: T[], orderBy: GridOrderBy | undefined): T[] {
+    const field = orderBy?.field as keyof T | undefined;
+    if (field === undefined) return rows;
+    const sign = orderBy?.dir === "desc" ? -1 : 1;
+    const blank = (v: unknown) => v === undefined || v === null || v === "";
+    return [...rows].sort((a, b) => {
+        const x = a[field], y = b[field];
+        if (blank(x) || blank(y)) return Number(blank(x)) - Number(blank(y));
+        return sign * (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, {numeric: true}));
+    });
 }
 
 function hasActiveFilters(filter: GridQuery, defaults: object | undefined): boolean {
