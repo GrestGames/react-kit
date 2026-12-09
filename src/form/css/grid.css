@@ -244,13 +244,9 @@ table.grid tr.gridExpandedRow > td {
 /* The guides run the cell's full height, so they hang off the cell, which sets its own start padding to place them. */
 table.grid td.gridTreeTd {
     position: relative;
-    padding-left: var(--rk-grid-tree-pad, 4px);
+    padding-left: var(--grid-tree-pad, 4px);
     /* Its flex row's baseline would push the row taller than its neighbours. */
     vertical-align: middle;
-}
-
-.rkGridList .gridListRow {
-    --rk-grid-tree-pad: 16px;
 }
 
 .gridTreeCell {
@@ -264,7 +260,7 @@ table.grid td.gridTreeTd {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: calc(var(--rk-grid-tree-pad, 4px) + var(--grid-tree-level) * 18px + 6px);
+    left: calc(var(--grid-tree-pad, 4px) + var(--grid-tree-level) * 18px + 6px);
     border-left: 1px solid var(--rk-border-strong);
 }
 

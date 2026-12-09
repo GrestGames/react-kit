@@ -735,7 +735,7 @@ describe("Grid tree rows", () => {
         expect(shown(view.container)).toEqual(["cron", "db", "postgres", "web"]);
     });
 
-    it("indents by depth under one guide per level, and marks only rows with sub rows as open or closed", async () => {
+    it("indents by depth under one guide per level, marks only rows with sub rows as open or closed, and keeps open rows given without a handler", async () => {
         const view = render(grid({openRows: new Set(["web", "app"])}));
         await waitFor(() => expect(view.getByText("worker 1")).toBeTruthy());
 
@@ -746,6 +746,7 @@ describe("Grid tree rows", () => {
         expect(row("db").getAttribute("aria-expanded")).toBe("false");
         expect(row("cron").hasAttribute("aria-expanded")).toBe(false);
         expect(row("cron").classList.contains("gridRowClickable")).toBe(false);
+        expect(row("db").classList.contains("gridRowClickable")).toBe(false);
     });
 
     it("hands a toggle to the caller who keeps the open rows, and shows what the caller passes", async () => {

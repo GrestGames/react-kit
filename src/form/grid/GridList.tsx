@@ -65,8 +65,8 @@ export function GridListRows<T extends { id: string | number }>({fields, rows, c
     rows: T[]
     cell: (f: GridField<T>, row: T, i: number) => ReactNode
     onRowClick?: (row: T) => void
-    /** Which rows `onRowClick` is for; all of them when left out. */
-    clickable?: (row: T) => boolean
+    /** Which rows `onRowClick` is for. */
+    clickable: (row: T) => boolean
     rowClassName?: (row: T) => string | undefined
     onRowHover?: (row: T | undefined) => void
     listRow?: (row: T, i: number) => ReactNode
@@ -79,8 +79,8 @@ export function GridListRows<T extends { id: string | number }>({fields, rows, c
     const labelWidth = labels.length ? Math.min(14, Math.max(5, ...labels)) + 1 + "ch" : undefined;
     return <ul className="gridList" role="list" style={{"--grid-list-label": labelWidth} as React.CSSProperties}>
         {rows.map((row, i) => {
-            const onRowClick = clickable === undefined || clickable(row) ? rowClick : undefined;
-            const hit = (row: T, labelledBy: string | undefined) => onRowClick &&
+            const onRowClick = clickable(row) ? rowClick : undefined;
+            const hit = (labelledBy: string | undefined) => onRowClick &&
                 <button type="button" className="gridListHit" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : "Open"} onClick={() => onRowClick(row)}/>;
             const custom = rowClassName?.(row);
             const extra = (onRowClick ? " gridListClickable" : "") + (custom ? " " + custom : "");
@@ -90,7 +90,7 @@ export function GridListRows<T extends { id: string | number }>({fields, rows, c
             // Its own clicks (selecting text, its links) don't close it.
             const expanded = more !== undefined && <div className="gridListExpanded" onClick={e => e.stopPropagation()}>{more}</div>;
             if (listRow) return <li key={row.id ?? i} className={"gridListRow" + extra} onClick={onClick} {...hover}>
-                {hit(row, `${id}-${i}-c`)}
+                {hit(`${id}-${i}-c`)}
                 <div id={`${id}-${i}-c`}>{listRow(row, i)}</div>
                 {expanded}
             </li>;
@@ -98,7 +98,7 @@ export function GridListRows<T extends { id: string | number }>({fields, rows, c
             const titles = values("title"), subtitles = values("subtitle"), details = values("detail"), trailing = values("trailing"), actions = values("actions");
             const headId = `${id}-${i}-h`, detailsId = `${id}-${i}-d`;
             return <li key={row.id ?? i} className={"gridListRow gridListFields" + extra} onClick={onClick} {...hover}>
-                {hit(row, titles.length || subtitles.length ? headId : details.length ? detailsId : undefined)}
+                {hit(titles.length || subtitles.length ? headId : details.length ? detailsId : undefined)}
                 <div className="gridListHead" id={headId}>
                     {titles.length > 0 && <div className="gridListTitle">{titles.map(({v}, s) => <Fragment key={s}>{s > 0 && " "}{v}</Fragment>)}</div>}
                     {subtitles.length > 0 && <div className="gridListSubtitle">{subtitles.map(({v}, s) => <Fragment key={s}>{s > 0 && " · "}{v}</Fragment>)}</div>}

@@ -407,9 +407,12 @@ export function Grid<T extends { id: string | number }, Q>({
     const displayData = rows ? sortRows(rows, order) : data !== undefined ? data : (reloading ? lastRowsRef.current : undefined);
     const tree = subRows && displayData && flattenTree(displayData, order, subRows, open);
     const shownRows = tree ? tree.rows : displayData;
-    const clickable = (row: T) => !!(onRowClick || expand || tree?.meta.get(row.id)?.open !== undefined);
+    const metaOf = (row: T) => tree?.meta.get(row.id);
+    // Open rows the caller keeps without a handler stay as given, like a controlled input without onChange.
+    const toggles = (row: T) => (!openRows || !!onOpenRowsChange) && metaOf(row)?.open !== undefined;
+    const clickable = (row: T) => !!(onRowClick || expand || toggles(row));
     const rowClick = (row: T) => {
-        if (tree?.meta.get(row.id)?.open !== undefined) {
+        if (toggles(row)) {
             const next = new Set(open);
             if (!next.delete(row.id)) next.add(row.id);
             setOwnOpen(next);
@@ -418,8 +421,8 @@ export function Grid<T extends { id: string | number }, Q>({
         if (expand) setExpanded(id => id === row.id ? undefined : row.id);
         onRowClick?.(row);
     };
-    const treeCell = (row: T, value: ReactNode) => {
-        const meta = tree?.meta.get(row.id);
+    const treeCell = (f: GridField<T>, row: T, value: ReactNode) => {
+        const meta = f.tree && metaOf(row);
         if (!meta) return value;
         return <span className="gridTreeCell" style={{"--grid-tree-depth": meta.depth} as CSSProperties}>
             {Array.from({length: meta.depth}, (_, d) => <i key={d} className="gridTreeGuide" style={{"--grid-tree-level": d} as CSSProperties}/>)}
@@ -479,7 +482,7 @@ export function Grid<T extends { id: string | number }, Q>({
                 {reloading && <div className="gridReloadBar"/>}
                 {shownRows && shownRows.length > 0 && <div className={reloading ? "gridReloading" : undefined}>
                     <GridListRows fields={fields} rows={shownRows} onRowClick={rowClick} clickable={clickable} rowClassName={rowClassName} onRowHover={onRowHover} listRow={listRow} expansion={expansion}
-                                  cell={(f, row, i) => f.tree ? treeCell(row, getValue(f, i, row, shownRows)) : getValue(f, i, row, shownRows)}/>
+                                  cell={(f, row, i) => treeCell(f, row, getValue(f, i, row, shownRows))}/>
                 </div>}
                 {hasMore && <button type="button" onClick={loadMore} ref={containerRef} className="gridListLoadMore">Load more</button>}
                 {isEmpty && <div className="gridListState"><TipBox intent="default">No entries found!</TipBox></div>}
@@ -523,7 +526,7 @@ export function Grid<T extends { id: string | number }, Q>({
                         const more = expansion?.(row);
                         const click = clickable(row);
                         return <Fragment key={i}><tr className={[click && "gridRowClickable", rowClassName?.(row)].filter(Boolean).join(" ") || undefined}
-                                                     aria-expanded={tree?.meta.get(row.id)?.open}
+                                                     aria-expanded={metaOf(row)?.open}
                                                      {...click && {tabIndex: 0, ...rowHandlers(rowClick, row)}}
                                                      {...onRowHover && {onMouseEnter: () => onRowHover(row), onMouseLeave: () => onRowHover(undefined)}}>{tableFields.map((f, s) => {
                             if (rowSpanCounts[s] > 1) {
@@ -555,7 +558,7 @@ export function Grid<T extends { id: string | number }, Q>({
                             const shown = f.truncate ? <ToolTip message={value} anchor="target" overflowOnly display="block" className="gridTruncate" style={{maxWidth: f.truncate}}>{value}</ToolTip> : value;
                             const className = [f.wrap === "words" && "gridWrapWords", f.tree && tree && "gridTreeTd"].filter(Boolean).join(" ") || undefined;
                             return <td key={s} rowSpan={rowSpanValue} colSpan={colSpanValue} align={f.align} style={style} className={className}>
-                                {f.tree ? treeCell(row, shown) : shown}
+                                {treeCell(f, row, shown)}
                             </td>
                         })}</tr>
                         {more !== undefined && <tr className="gridExpandedRow"><td colSpan={tableFields.length}>{more}</td></tr>}
