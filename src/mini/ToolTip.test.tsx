@@ -21,3 +21,17 @@ describe("ToolTip overflowOnly", () => {
         expect(screen.queryByRole("tooltip")).toBeNull();
     });
 });
+
+describe("ToolTip disabled", () => {
+    it("closes an open tooltip, and stays closed while disabled", async () => {
+        const tip = (disabled: boolean) => <ToolTip message="the name" openDelayMs={0} disabled={disabled}><div data-testid="btn">x</div></ToolTip>;
+        const view = render(tip(false));
+        await act(async () => hover(screen.getByTestId("btn"), 10, 10));
+        expect(screen.getByRole("tooltip")).toHaveTextContent("the name");
+
+        view.rerender(tip(true));
+        expect(screen.queryByRole("tooltip")).toBeNull();
+        await act(async () => hover(screen.getByTestId("btn"), 10, 10));
+        expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+});

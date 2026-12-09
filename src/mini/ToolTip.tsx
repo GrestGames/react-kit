@@ -35,6 +35,8 @@ export interface ToolTipProps {
     pinned?: boolean
     /** Open only while the trigger's content is cut off (e.g. an ellipsis). */
     overflowOnly?: boolean
+    /** Never opens, and closes if open: e.g. while the trigger's own panel is open where the tooltip would show. */
+    disabled?: boolean
 }
 
 function intentVars(intent: Intent | undefined, template: ToolTipTemplate | undefined): CSSProperties | undefined {
@@ -64,7 +66,7 @@ function combineRef<T>(set: (node: T | null) => void, orig: Ref<T> | undefined):
 
 export function ToolTip({
     message, children, anchor = "cursor", template, intent, className, style,
-    placement, maxWidth, openDelayMs, closeDelayMs, display = "inline", pinned, overflowOnly,
+    placement, maxWidth, openDelayMs, closeDelayMs, display = "inline", pinned, overflowOnly, disabled,
 }: ToolTipProps) {
     const [open, setOpen] = useState(false);
     const arrowRef = useRef<HTMLDivElement>(null);
@@ -75,7 +77,7 @@ export function ToolTip({
     const over = placement === "over";
     const initialPlacement: Placement = placement == null || placement === "over" ? "bottom" : placement;
 
-    const isOpen = pinned || open;
+    const isOpen = !disabled && (pinned || open);
 
     const {refs, floatingStyles, context, middlewareData, placement: finalPlacement} = useFloating({
         open: isOpen,

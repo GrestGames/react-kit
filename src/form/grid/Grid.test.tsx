@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from "vitest";
 import {render, screen, act, waitFor, fireEvent} from "@testing-library/react";
-import {Grid} from "./Grid";
+import {Grid, type GridOrderBy} from "./Grid";
 import {Tracker} from "../../EntityTracker";
 
 type Row = {id: string, name: string}
@@ -603,6 +603,22 @@ describe("Grid expand", () => {
         expect(view.queryByText("more about Beta")).toBeNull();
     });
 
+    it("a double-click opens and closes though it selects a word; a drag that selected text doesn't toggle", async () => {
+        const view = open("table");
+        const alpha = await view.findByText("Alpha");
+        const selectAlpha = () => window.getSelection()?.selectAllChildren(alpha);
+
+        fireEvent.click(alpha, {detail: 1});
+        selectAlpha();
+        fireEvent.click(alpha, {detail: 2});
+        expect(view.queryByText("more about Alpha")).toBeNull();
+
+        selectAlpha();
+        fireEvent.click(alpha, {detail: 1});
+        expect(view.queryByText("more about Alpha")).toBeNull();
+        window.getSelection()?.removeAllRanges();
+    });
+
     it("in the list it opens inside the row, and its own clicks keep it open", async () => {
         const view = open("list");
         await waitFor(() => expect(view.getByText("Gamma")).toBeTruthy());
@@ -613,5 +629,50 @@ describe("Grid expand", () => {
 
         fireEvent.click(more);
         expect(view.getByText("more about Gamma")).toBeTruthy();
+    });
+});
+
+describe("Grid rows", () => {
+    type P = {id: number, name: string, cpu: number | undefined}
+    const procs: P[] = [
+        {id: 1, name: "node", cpu: 5},
+        {id: 2, name: "chrome", cpu: undefined},
+        {id: 3, name: "vite", cpu: 40},
+    ];
+    const fields = [
+        {title: "Name", value: "name" as const, sortName: "name" as const},
+        {title: "CPU", value: (p: P) => p.cpu === undefined ? "" : `${p.cpu}%`, sortName: "cpu" as const, sortDir: "desc" as const},
+    ];
+    const names = (container: HTMLElement) =>
+        Array.from(container.querySelectorAll("table.grid tr")).slice(1).map(tr => tr.querySelector("td")?.textContent);
+
+    it("sorts the caller's rows by the clicked header, empty values last, and shows a new array without a reload", async () => {
+        const view = render(<Grid<P, any> rows={procs} hideFooter filtersUrlKeyName="procs" fields={fields}/>);
+        await waitFor(() => expect(names(view.container)).toEqual(["node", "chrome", "vite"]));
+
+        fireEvent.click(screen.getByText("CPU"));
+        expect(names(view.container)).toEqual(["vite", "node", "chrome"]);
+        fireEvent.click(screen.getByText("Name"));
+        expect(names(view.container)).toEqual(["chrome", "node", "vite"]);
+
+        view.rerender(<Grid<P, any> rows={[...procs, {id: 4, name: "bash", cpu: 1}]} hideFooter filtersUrlKeyName="procs" fields={fields}/>);
+        expect(names(view.container)).toEqual(["bash", "chrome", "node", "vite"]);
+        expect(view.container.querySelector(".gridReloading, .gridReloadBar, .loader")).toBeNull();
+    });
+    it("sorts by the caller's orderBy, and a remount keeps the one the caller kept", async () => {
+        let kept: GridOrderBy = {field: "cpu", dir: "desc"};
+        const grid = () => <Grid<P, any> rows={procs} hideFooter filtersUrlKeyName="procs" fields={fields} orderBy={kept}
+                                          onOrderChange={o => kept = o}/>;
+        const view = render(grid());
+        await waitFor(() => expect(names(view.container)).toEqual(["vite", "node", "chrome"]));
+
+        fireEvent.click(screen.getByText("Name"));
+        expect(kept).toEqual({field: "name", dir: "asc"});
+        view.rerender(grid());
+        expect(names(view.container)).toEqual(["chrome", "node", "vite"]);
+
+        view.unmount();
+        const again = render(grid());
+        await waitFor(() => expect(names(again.container)).toEqual(["chrome", "node", "vite"]));
     });
 });

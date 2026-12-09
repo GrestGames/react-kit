@@ -18,14 +18,28 @@ type FilterState<Q> = Q & GridQuery;
 /** Below this width of its own the grid renders as a list. */
 const LIST_BELOW_PX = 600;
 
-export interface Props<T extends { id: string | number }, Q> {
-    fields: GridField<T>[]
+export type Props<T extends { id: string | number }, Q> = GridProps<T, Q> & ({
     /** Grid injects `limit`/`orderBy`, and `id` when a tracker asks for one row
      *  back — honour `input.id` or `tracker.update(id)` patches the wrong row.
      *  Return `nextCursor` to page by token instead of offset: Grid sends it back as
      *  `input.cursor` on the next page and treats its absence as the end of the list. */
     load: (input: Q & GridQuery) => Promise<{ rows: T[], nextCursor?: string }>
+    rows?: never
+    orderBy?: never
+    onOrderChange?: never
+} | {
+    /** Rows the caller holds, such as a live list: each new array shows as it is, with no reload, sorted by the
+     *  header the user clicked. Filters are the caller's to apply. */
+    rows: T[]
+    load?: never
+    /** The sort, when the caller keeps it (to outlive a remount, or to sort from elsewhere); each header click
+     *  goes to `onOrderChange`. */
+    orderBy?: GridOrderBy
+    onOrderChange?: (orderBy: GridOrderBy) => void
+})
 
+interface GridProps<T extends { id: string | number }, Q> {
+    fields: GridField<T>[]
     onData?: (rows: T[]) => void,
 
     defaultOrderBy?: GridOrderBy;
@@ -100,6 +114,7 @@ export interface GridField<T> {
 
 export function Grid<T extends { id: string | number }, Q>({
                                                                            load,
+                                                                           rows,
                                                                            filtersForm,
                                                                            searchForm,
                                                                            summaryForm,
@@ -119,6 +134,8 @@ export function Grid<T extends { id: string | number }, Q>({
                                                                            blocksView,
                                                                            viewMode,
                                                                            reloadKey,
+                                                                           orderBy,
+                                                                           onOrderChange,
                                                                        }: Props<T, Q>) {
     rowsPerCall = rowsPerCall || 100;
     filtersUrlKeyName = filtersUrlKeyName || "grid"
@@ -225,7 +242,7 @@ export function Grid<T extends { id: string | number }, Q>({
         }
     }, [])
     useEffect(() => {
-        if (!filter) {
+        if (!filter || !load) {
             return undefined;
         }
         const wanted = filter.limit![1] - filter.limit![0];
@@ -285,7 +302,7 @@ export function Grid<T extends { id: string | number }, Q>({
             reload();
             return;
         }
-        if (operation === TrackerOperation.UPDATE) {
+        if (operation === TrackerOperation.UPDATE && load) {
             load({...filter, id: id, orderBy: undefined, limit: [0, 1]} as FilterState<Q>)
                 .then((res) => {
                     // @TODO Possible can update with outdated version here, if race condition happens.
@@ -353,6 +370,7 @@ export function Grid<T extends { id: string | number }, Q>({
     }
 
     const applySort = (field: string, dir: "asc" | "desc") => {
+        onOrderChange?.({field, dir});
         setData(undefined);
         setFilter((filter) => {
             const newFilters = {...filter, limit: [0, rowsPerCall], orderBy: {field, dir}} as FilterState<Q>;
@@ -367,12 +385,13 @@ export function Grid<T extends { id: string | number }, Q>({
 
     /* ── Footer status rows (shared between table and card modes) ── */
 
-    const isEmpty = dataState.state === AsyncState.OK && data && data.length === 0;
-    const loadingState = dataState.state === AsyncState.LOADING || dataState.state === AsyncState.INIT;
+    const isEmpty = rows ? rows.length === 0 : dataState.state === AsyncState.OK && data && data.length === 0;
+    const loadingState = !rows && (dataState.state === AsyncState.LOADING || dataState.state === AsyncState.INIT);
     // Keep the previous rows on screen during a reload (filter/sort change) so the table
     // doesn't collapse to a loader and reflow. Only the first load (no prior rows) shows the loader.
     const reloading = loadingState && data === undefined && lastRowsRef.current !== undefined;
-    const displayData = data !== undefined ? data : (reloading ? lastRowsRef.current : undefined);
+    const order = orderBy ?? filter.orderBy;
+    const displayData = rows ? sortRows(rows, order) : data !== undefined ? data : (reloading ? lastRowsRef.current : undefined);
     const isLoading = loadingState && !reloading;
     // Both read the last completed load's verdict, and the footer counts displayData (current
     // rows, or the previous rows during a reload), so the "Load more" row and the "No more rows"
@@ -398,7 +417,7 @@ export function Grid<T extends { id: string | number }, Q>({
                 <div>{searchForm(filterF)}</div>
             </Form>
         </div>}
-        {listMode && <GridListToolbar fields={fields} orderBy={filter.orderBy} onSort={applySort}
+        {listMode && <GridListToolbar fields={fields} orderBy={order} onSort={applySort}
                                       filters={filtersForm && {open: showFilters, active: filtersActive, toggle: () => setFiltersOpen(!showFilters)}}/>}
         {showFilters && <div className="area gridFilters" style={{zIndex: 1}}>
             <Form prop={F}>
@@ -446,8 +465,8 @@ export function Grid<T extends { id: string | number }, Q>({
                             const isSortable = !!f.sortName;
                             if (isSortable) {
                                 onClick = () => {
-                                    const newOrderBy = {field: filter.orderBy?.field, dir: filter.orderBy?.dir}
-                                    if (filter.orderBy?.field === f.sortName) {
+                                    const newOrderBy = {field: order?.field, dir: order?.dir}
+                                    if (order?.field === f.sortName) {
                                         newOrderBy.dir = f.sortOnlyOneWay ? (f.sortDir || "asc") : (newOrderBy.dir === "asc" ? "desc" : "asc")
                                     } else {
                                         newOrderBy.field = f.sortName as string;
@@ -457,9 +476,9 @@ export function Grid<T extends { id: string | number }, Q>({
                                 }
                             }
                             const props: any = {width: f.width, style: {textAlign: f.align, ...compact && {whiteSpace: "normal"}}};
-                            return <th key={s} {...props} onClick={onClick} className={"normal "+(isSortable ? "sort" : "") + (isSortable && f.sortName === filter.orderBy?.field ? " sorted" : "")}>{f.title || ""}
-                                {isSortable && <>{compact && <br/>}<span className={"gridArrow " + (f.sortName === filter.orderBy?.field ? "" : "gridArrowNeutral")}>
-                            {f.sortName === filter.orderBy?.field ? (filter.orderBy?.dir === "asc" ? <>&#8595;</> : <>&#8593;</>) : <>&#8693;</>}
+                            return <th key={s} {...props} onClick={onClick} className={"normal "+(isSortable ? "sort" : "") + (isSortable && f.sortName === order?.field ? " sorted" : "")}>{f.title || ""}
+                                {isSortable && <>{compact && <br/>}<span className={"gridArrow " + (f.sortName === order?.field ? "" : "gridArrowNeutral")}>
+                            {f.sortName === order?.field ? (order?.dir === "asc" ? <>&#8595;</> : <>&#8593;</>) : <>&#8693;</>}
                         </span></>}
                             </th>
                         })}
@@ -527,6 +546,19 @@ export function Grid<T extends { id: string | number }, Q>({
         )}
         </ButtonAppearanceContext.Provider>
     </div>
+}
+
+/** Numbers by value, the rest as text with digits by value; an empty value goes last either way. */
+function sortRows<T>(rows: T[], orderBy: GridOrderBy | undefined): T[] {
+    const field = orderBy?.field as keyof T | undefined;
+    if (field === undefined) return rows;
+    const sign = orderBy?.dir === "desc" ? -1 : 1;
+    const blank = (v: unknown) => v === undefined || v === null || v === "";
+    return [...rows].sort((a, b) => {
+        const x = a[field], y = b[field];
+        if (blank(x) || blank(y)) return Number(blank(x)) - Number(blank(y));
+        return sign * (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, {numeric: true}));
+    });
 }
 
 function hasActiveFilters(filter: GridQuery, defaults: object | undefined): boolean {
