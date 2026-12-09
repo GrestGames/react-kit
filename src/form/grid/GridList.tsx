@@ -60,11 +60,13 @@ export function GridListToolbar<T>({fields, orderBy, onSort, filters}: {
     </ButtonAppearanceContext.Provider>;
 }
 
-export function GridListRows<T extends { id: string | number }>({fields, rows, cell, onRowClick, rowClassName, onRowHover, listRow, expansion}: {
+export function GridListRows<T extends { id: string | number }>({fields, rows, cell, onRowClick: rowClick, clickable, rowClassName, onRowHover, listRow, expansion}: {
     fields: GridField<T>[]
     rows: T[]
     cell: (f: GridField<T>, row: T, i: number) => ReactNode
     onRowClick?: (row: T) => void
+    /** Which rows `onRowClick` is for; all of them when left out. */
+    clickable?: (row: T) => boolean
     rowClassName?: (row: T) => string | undefined
     onRowHover?: (row: T | undefined) => void
     listRow?: (row: T, i: number) => ReactNode
@@ -75,10 +77,11 @@ export function GridListRows<T extends { id: string | number }>({fields, rows, c
     const slots = {title: bySlot("title"), subtitle: bySlot("subtitle"), detail: bySlot("detail"), trailing: bySlot("trailing"), actions: bySlot("actions")};
     const labels = slots.detail.flatMap(f => typeof f.title === "string" && f.title ? [f.title.length] : []);
     const labelWidth = labels.length ? Math.min(14, Math.max(5, ...labels)) + 1 + "ch" : undefined;
-    const hit = (row: T, labelledBy: string | undefined) => onRowClick &&
-        <button type="button" className="gridListHit" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : "Open"} onClick={() => onRowClick(row)}/>;
     return <ul className="gridList" role="list" style={{"--grid-list-label": labelWidth} as React.CSSProperties}>
         {rows.map((row, i) => {
+            const onRowClick = clickable === undefined || clickable(row) ? rowClick : undefined;
+            const hit = (row: T, labelledBy: string | undefined) => onRowClick &&
+                <button type="button" className="gridListHit" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : "Open"} onClick={() => onRowClick(row)}/>;
             const custom = rowClassName?.(row);
             const extra = (onRowClick ? " gridListClickable" : "") + (custom ? " " + custom : "");
             const onClick = onRowClick && rowHandlers(onRowClick, row).onClick;
