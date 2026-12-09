@@ -53,7 +53,7 @@ export * from "./form/other/FileIcon";
 export {ProgressBar, type ProgressBarProps} from "./form/other/ProgressBar";
 
 // Grid
-export {Grid, type GridQuery, type GridOrderBy, type GridField} from "./form/grid/Grid";
+export {Grid, sortRows, type GridQuery, type GridOrderBy, type GridField} from "./form/grid/Grid";
 export {type GridListSlot} from "./form/grid/GridList";
 export {FileGrid, type ItemInfo} from "./form/grid/FileGrid";
 export * from "./form/grid/FileGridMini";

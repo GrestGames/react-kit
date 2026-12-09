@@ -557,7 +557,7 @@ export function Grid<T extends { id: string | number }, Q>({
 }
 
 /** Numbers by value, the rest as text with digits by value; an empty value goes last either way. */
-function sortRows<T>(rows: T[], orderBy: GridOrderBy | undefined): T[] {
+export function sortRows<T>(rows: T[], orderBy: GridOrderBy | undefined): T[] {
     const field = orderBy?.field as keyof T | undefined;
     if (field === undefined) return rows;
     const sign = orderBy?.dir === "desc" ? -1 : 1;
