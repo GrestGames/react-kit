@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from "vitest";
 import {render, screen, act, waitFor, fireEvent} from "@testing-library/react";
-import {Grid, type GridOrderBy} from "./Grid";
+import {Grid, sortRows, type GridOrderBy} from "./Grid";
 import {Tracker} from "../../EntityTracker";
 
 type Row = {id: string, name: string}
@@ -444,6 +444,26 @@ describe("Grid list layout", () => {
         expect(isList(view.container)).toBe(true);
     });
 
+    it("rowClassName marks a row and onRowHover follows the pointer, in the table and the list", async () => {
+        for (const layout of ["table", "list"] as const) {
+            const hover = vi.fn();
+            const view = render(<Grid<U, any> layout={layout} rows={users} hideFooter fields={[{title: "Name", value: "name"}]}
+                                              rowClassName={r => r.id === "u2" ? "hot" : undefined} onRowHover={hover}/>);
+            const row = (name: string) => {
+                const el = screen.getByText(name).closest(layout === "table" ? "tr" : "li");
+                if (!el) throw new Error(`no row holds ${name}`);
+                return el;
+            };
+            expect(row("Bob").classList.contains("hot")).toBe(true);
+            expect(row("Ann").classList.contains("hot")).toBe(false);
+            fireEvent.mouseEnter(row("Ann"));
+            expect(hover).toHaveBeenLastCalledWith(users[0]);
+            fireEvent.mouseLeave(row("Ann"));
+            expect(hover).toHaveBeenLastCalledWith(undefined);
+            view.unmount();
+        }
+    });
+
     it("layout forces table or list regardless of width", async () => {
         const table = render(<Grid<U, any> layout="table" load={async () => ({rows: users})} hideFooter fields={[{title: "Name", value: "name"}]}/>);
         await waitFor(() => expect(table.container.querySelector("table.grid td")).not.toBeNull());
@@ -676,3 +696,22 @@ describe("Grid rows", () => {
         await waitFor(() => expect(names(again.container)).toEqual(["chrome", "node", "vite"]));
     });
 });
+
+describe("sortRows", () => {
+    type R = {name?: string, n?: number}
+    const names = (rows: R[]) => rows.map(r => r.name ?? "-")
+
+    it("sorts numbers by value, text with its digits by value, and puts blanks last both ways", () => {
+        const rows: R[] = [{name: "b10", n: 2}, {n: 30}, {name: "b9", n: 100}, {name: "a", n: undefined}]
+        expect(names(sortRows(rows, {field: "name", dir: "asc"}))).toEqual(["a", "b9", "b10", "-"])
+        expect(names(sortRows(rows, {field: "name", dir: "desc"}))).toEqual(["b10", "b9", "a", "-"])
+        expect(sortRows(rows, {field: "n", dir: "desc"}).map(r => r.n)).toEqual([100, 30, 2, undefined])
+    })
+
+    it("leaves the rows as given without a sort field, and never changes the input", () => {
+        const rows: R[] = [{name: "b"}, {name: "a"}]
+        expect(sortRows(rows, undefined)).toBe(rows)
+        sortRows(rows, {field: "name", dir: "asc"})
+        expect(names(rows)).toEqual(["b", "a"])
+    })
+})
