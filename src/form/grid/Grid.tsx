@@ -60,6 +60,10 @@ interface GridProps<T extends { id: string | number }, Q> {
     layout?: "auto" | "table" | "list";
     /** Makes the whole row the tap target; the row's own buttons and links keep their clicks. */
     onRowClick?: (row: T) => void;
+    /** More classes on a row: the table's `<tr>`, the list's row. */
+    rowClassName?: (row: T) => string | undefined;
+    /** Called with the row the pointer enters, then with `undefined` when it leaves it. */
+    onRowHover?: (row: T | undefined) => void;
     /** Renders each list-layout row itself instead of placing fields by their `list` hint. */
     listRow?: (row: T, index: number) => ReactNode;
     /** A row's click opens this under it (one at a time), across the table or in the list row; a second click closes
@@ -129,6 +133,8 @@ export function Grid<T extends { id: string | number }, Q>({
                                                                            compact,
                                                                            layout,
                                                                            onRowClick,
+                                                                           rowClassName,
+                                                                           onRowHover,
                                                                            listRow,
                                                                            expand,
                                                                            blocksView,
@@ -443,7 +449,7 @@ export function Grid<T extends { id: string | number }, Q>({
             <div className="area gridListArea">
                 {reloading && <div className="gridReloadBar"/>}
                 {displayData && displayData.length > 0 && <div className={reloading ? "gridReloading" : undefined}>
-                    <GridListRows fields={fields} rows={displayData} onRowClick={rowClick} listRow={listRow} expansion={expansion}
+                    <GridListRows fields={fields} rows={displayData} onRowClick={rowClick} rowClassName={rowClassName} onRowHover={onRowHover} listRow={listRow} expansion={expansion}
                                   cell={(f, row, i) => getValue(f, i, row, displayData)}/>
                 </div>}
                 {hasMore && <button type="button" onClick={loadMore} ref={containerRef} className="gridListLoadMore">Load more</button>}
@@ -486,7 +492,9 @@ export function Grid<T extends { id: string | number }, Q>({
                     {displayData?.map((row: any, i) => {
                         let colSpanSkip = 0;
                         const more = expansion?.(row);
-                        return <Fragment key={i}><tr {...rowClick && {className: "gridRowClickable", tabIndex: 0, ...rowHandlers(rowClick, row)}}>{tableFields.map((f, s) => {
+                        return <Fragment key={i}><tr className={[rowClick && "gridRowClickable", rowClassName?.(row)].filter(Boolean).join(" ") || undefined}
+                                                     {...rowClick && {tabIndex: 0, ...rowHandlers(rowClick, row)}}
+                                                     {...onRowHover && {onMouseEnter: () => onRowHover(row), onMouseLeave: () => onRowHover(undefined)}}>{tableFields.map((f, s) => {
                             if (rowSpanCounts[s] > 1) {
                                 rowSpanCounts[s]--;
                                 return undefined;
