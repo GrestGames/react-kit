@@ -245,6 +245,8 @@ table.grid tr.gridExpandedRow > td {
 table.grid td.gridTreeTd {
     position: relative;
     padding-left: var(--rk-grid-tree-pad, 4px);
+    /* Its flex row's baseline would push the row taller than its neighbours. */
+    vertical-align: middle;
 }
 
 .rkGridList .gridListRow {
