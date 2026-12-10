@@ -34,10 +34,10 @@ export function iconFromNode(name: string, node: IconNode): IconType {
 
 /** `Icon` as standalone SVG markup, for a consumer that isn't React: a web component, a CSS mask. Call it outside
  *  React's own work (not in a render or an effect): it renders synchronously, which React refuses there. */
-export function iconMarkup(Icon: IconType): string {
+export function iconMarkup(Icon: IconType, props?: IconProps): string {
     const host = document.createElement("div");
     const root = createRoot(host);
-    flushSync(() => root.render(<Icon/>));
+    flushSync(() => root.render(<Icon {...props}/>));
     const markup = host.innerHTML;
     root.unmount();
     if (!markup) throw new Error("iconMarkup can't render inside React's own work (a render or an effect)");

@@ -33,6 +33,7 @@ describe("icons", () => {
         expect(parsed.namespaceURI).toBe("http://www.w3.org/2000/svg");
         expect(parsed.getAttribute("viewBox")).toBe("0 0 24 24");
         expect(parsed.querySelectorAll("path")).toHaveLength(2);
+        expect(iconMarkup(CloseIcon, {strokeWidth: 3})).toContain('stroke-width="3"');
     });
 
     it("refuses to give markup from inside a render, where React won't render it, rather than give none", () => {
