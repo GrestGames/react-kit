@@ -1,9 +1,9 @@
 import {
     Archive, ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpDown, Ban, Check, ChevronDown,
-    ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, Clock, Copy, Dot, Ellipsis, ExternalLink, FileText,
-    Hourglass, Inbox, Info, LoaderCircle, Lock, LockOpen, LogIn, Mail, Maximize2, Mic, Minus, OctagonX, Pencil,
-    Play, Plus, Power, RefreshCw, RotateCw, ScrollText, Search, Settings2, Square, Table2, Trash2, TriangleAlert,
-    WrapText, X,
+    ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, Clock, Code, Columns2, Copy, Dot, Ellipsis, ExternalLink,
+    Eye, FileText, Hourglass, Inbox, Info, LoaderCircle, Lock, LockOpen, LogIn, Mail, Maximize2, Mic, Minus, OctagonX,
+    Pencil, Play, Plus, Power, RefreshCw, RotateCw, Rows2, ScrollText, Search, Settings2, Square, Table2, Trash2,
+    TriangleAlert, WrapText, X,
 } from "lucide-react";
 import {defineIcon, type IconProps} from "./defineIcon";
 
@@ -13,6 +13,8 @@ export const ArchiveIcon = /*#__PURE__*/ defineIcon(Archive);
 export const CheckIcon = /*#__PURE__*/ defineIcon(Check);
 export const ClockIcon = /*#__PURE__*/ defineIcon(Clock);
 export const CloseIcon = /*#__PURE__*/ defineIcon(X);
+/** Side by side: split into columns, a two-column view. */
+export const ColumnsIcon = /*#__PURE__*/ defineIcon(Columns2);
 export const CopyIcon = /*#__PURE__*/ defineIcon(Copy);
 export const DeleteIcon = /*#__PURE__*/ defineIcon(Trash2);
 export const DocumentIcon = /*#__PURE__*/ defineIcon(FileText);
@@ -34,13 +36,19 @@ export const MoreIcon = /*#__PURE__*/ defineIcon(Ellipsis);
 export const PendingIcon = /*#__PURE__*/ defineIcon(Circle);
 export const PlayIcon = /*#__PURE__*/ defineIcon(Play);
 export const PowerIcon = /*#__PURE__*/ defineIcon(Power);
+/** Show rendered, e.g. a markdown or HTML file. */
+export const PreviewIcon = /*#__PURE__*/ defineIcon(Eye);
 export const RefreshIcon = /*#__PURE__*/ defineIcon(RefreshCw);
 export const RestartIcon = /*#__PURE__*/ defineIcon(RotateCw);
+/** Stacked: split into rows, an inline view. */
+export const RowsIcon = /*#__PURE__*/ defineIcon(Rows2);
 export const SearchIcon = /*#__PURE__*/ defineIcon(Search);
 export const SettingsIcon = /*#__PURE__*/ defineIcon(Settings2);
 export const SignInIcon = /*#__PURE__*/ defineIcon(LogIn);
 export const SkipIcon = /*#__PURE__*/ defineIcon(Ban);
 export const SortIcon = /*#__PURE__*/ defineIcon(ArrowUpDown);
+/** Show the raw source. */
+export const SourceIcon = /*#__PURE__*/ defineIcon(Code);
 export const StopIcon = /*#__PURE__*/ defineIcon(Square);
 export const SwitchIcon = /*#__PURE__*/ defineIcon(ArrowLeftRight);
 export const TableIcon = /*#__PURE__*/ defineIcon(Table2);
