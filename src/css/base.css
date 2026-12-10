@@ -17,6 +17,30 @@ body, textarea, input, button, select {
     font-family: var(--rk-font);
 }
 
+/* Thin scrollbars everywhere. The webkit pseudo-elements rather than `scrollbar-width`/`scrollbar-color`: in Chrome 121+
+   those override the pseudo-elements, trading the rounded thumb for a native bar with arrows. So an element that sets
+   either gets the browser's bar (`scrollbar-width: none` still hides it). */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--rk-border-strong);
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--rk-text-secondary);
+}
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--rk-border-strong) transparent;
+    }
+}
+
 .page {
     width: 100%;
     min-height: 100%;

@@ -70,8 +70,6 @@
         -webkit-overflow-scrolling: touch;
         white-space: nowrap;
         gap: 2px;
-        /* Visible, so tabs past the edge read as scrollable rather than missing. */
-        scrollbar-width: thin;
     }
 
     .tabsArea:not(.tabsSide) > .tabsMenu .tab {
