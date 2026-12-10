@@ -94,8 +94,9 @@
 }
 
 .gridListRow {
+    --grid-tree-pad: 16px;
     position: relative;
-    padding: 10px 16px;
+    padding: 10px var(--grid-tree-pad);
     border-bottom: 1px solid var(--rk-border-light);
 }
 
@@ -222,6 +223,11 @@
 .gridListClickable > :not(.gridListHit) {
     position: relative;
     z-index: 1;
+}
+
+/* A grid item stacks by z-index unpositioned, so the row stays the box a tree cell's guides measure from. */
+.gridListFields.gridListClickable > .gridListHead {
+    position: static;
 }
 
 .gridListClickable .gridListTitle a {

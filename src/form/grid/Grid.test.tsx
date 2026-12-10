@@ -697,6 +697,81 @@ describe("Grid rows", () => {
     });
 });
 
+describe("Grid tree rows", () => {
+    type N = {id: string, name: string, mem: number, kids?: N[]}
+    const tree: N[] = [
+        {id: "web", name: "web", mem: 30, kids: [
+            {id: "nginx", name: "nginx", mem: 10},
+            {id: "app", name: "app", mem: 20, kids: [{id: "a1", name: "worker 1", mem: 5}, {id: "a2", name: "worker 2", mem: 15}]},
+        ]},
+        {id: "db", name: "db", mem: 50, kids: [{id: "pg", name: "postgres", mem: 50}]},
+        {id: "cron", name: "cron", mem: 1},
+    ];
+    const fields = [
+        {title: "Name", value: "name" as const, sortName: "name" as const, tree: true},
+        {title: "RAM", value: "mem" as const, sortName: "mem" as const, sortDir: "desc" as const},
+    ];
+    const shown = (container: HTMLElement) =>
+        Array.from(container.querySelectorAll("table.grid tr")).slice(1).map(tr => tr.querySelector("td")?.textContent?.replace(/[▸▾]/, ""));
+    type Extra = {onRowClick?: (n: N) => void, openRows?: ReadonlySet<string>, onOpenRowsChange?: (o: ReadonlySet<string>) => void, layout?: "list"}
+    const grid = (props: Extra = {}) =>
+        <Grid<N, any> rows={tree} subRows={n => n.kids} hideFooter filtersUrlKeyName="tree" fields={fields} defaultOrderBy={{field: "mem", dir: "desc"}} {...props}/>;
+
+    it("opens several rows at once, sorts every level by the same column, and closes a row with all under it", async () => {
+        const onRowClick = vi.fn();
+        const view = render(grid({onRowClick}));
+        await waitFor(() => expect(shown(view.container)).toEqual(["db", "web", "cron"]));
+
+        fireEvent.click(view.getByText("web"));
+        fireEvent.click(view.getByText("app"));
+        fireEvent.click(view.getByText("db"));
+        expect(shown(view.container)).toEqual(["db", "postgres", "web", "app", "worker 2", "worker 1", "nginx", "cron"]);
+        expect(onRowClick).toHaveBeenCalledTimes(3);
+
+        fireEvent.click(screen.getByText("Name"));
+        expect(shown(view.container)).toEqual(["cron", "db", "postgres", "web", "app", "worker 1", "worker 2", "nginx"]);
+
+        fireEvent.click(view.getByText("web"));
+        expect(shown(view.container)).toEqual(["cron", "db", "postgres", "web"]);
+    });
+
+    it("indents by depth under one guide per level, marks only rows with sub rows as open or closed, and keeps open rows given without a handler", async () => {
+        const view = render(grid({openRows: new Set(["web", "app"])}));
+        await waitFor(() => expect(view.getByText("worker 1")).toBeTruthy());
+
+        const row = (name: string) => view.getByText(name).closest("tr") as HTMLElement;
+        expect(row("worker 1").querySelectorAll(".gridTreeGuide")).toHaveLength(2);
+        expect(row("app").querySelectorAll(".gridTreeGuide")).toHaveLength(1);
+        expect(row("app").getAttribute("aria-expanded")).toBe("true");
+        expect(row("db").getAttribute("aria-expanded")).toBe("false");
+        expect(row("cron").hasAttribute("aria-expanded")).toBe(false);
+        expect(row("cron").classList.contains("gridRowClickable")).toBe(false);
+        expect(row("db").classList.contains("gridRowClickable")).toBe(false);
+    });
+
+    it("hands a toggle to the caller who keeps the open rows, and shows what the caller passes", async () => {
+        let kept: ReadonlySet<string> = new Set();
+        const view = render(grid({openRows: kept, onOpenRowsChange: o => kept = o}));
+        await waitFor(() => expect(view.getByText("db")).toBeTruthy());
+
+        fireEvent.click(view.getByText("db"));
+        expect([...kept]).toEqual(["db"]);
+        expect(view.queryByText("postgres")).toBeNull();
+
+        view.rerender(grid({openRows: kept}));
+        expect(view.getByText("postgres")).toBeTruthy();
+    });
+
+    it("in the list, a row with sub rows opens on a tap and the others aren't tap targets", async () => {
+        const view = render(grid({layout: "list"}));
+        await waitFor(() => expect(view.getByText("web")).toBeTruthy());
+
+        expect(view.getByText("cron").closest("li")?.classList.contains("gridListClickable")).toBe(false);
+        fireEvent.click(view.getByText("web"));
+        expect(view.getByText("app").closest("li")?.querySelectorAll(".gridTreeGuide")).toHaveLength(1);
+    });
+});
+
 describe("sortRows", () => {
     type R = {name?: string, n?: number}
     const names = (rows: R[]) => rows.map(r => r.name ?? "-")

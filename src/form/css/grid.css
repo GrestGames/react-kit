@@ -238,3 +238,34 @@ table.grid tr.gridExpandedRow > td {
     white-space: normal;
     background: var(--rk-bg-subtle);
 }
+
+/* ── Tree rows ───────────────────────────────────── */
+
+/* The guides run the cell's full height, so they hang off the cell, which sets its own start padding to place them. */
+table.grid td.gridTreeTd {
+    position: relative;
+    padding-left: var(--grid-tree-pad, 4px);
+    /* Its flex row's baseline would push the row taller than its neighbours. */
+    vertical-align: middle;
+}
+
+.gridTreeCell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-left: calc(var(--grid-tree-depth) * 18px);
+}
+
+.gridTreeGuide {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--grid-tree-pad, 4px) + var(--grid-tree-level) * 18px + 6px);
+    border-left: 1px solid var(--rk-border-strong);
+}
+
+.gridTreeChevron {
+    flex: none;
+    width: 14px;
+    color: var(--rk-text-muted);
+}

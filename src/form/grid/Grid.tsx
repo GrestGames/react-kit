@@ -69,6 +69,12 @@ interface GridProps<T extends { id: string | number }, Q> {
     /** A row's click opens this under it (one at a time), across the table or in the list row; a second click closes
      *  it. `onRowClick` still fires. */
     expand?: (row: T) => ReactNode;
+    /** A row's own rows, shown under it while it is open: a row with any opens and closes on click, several at once,
+     *  and each level is sorted like the top one. Ids must be unique across levels. `onRowClick` still fires. */
+    subRows?: (row: T) => T[] | undefined;
+    /** The open rows, when the caller keeps them; each toggle goes to `onOpenRowsChange`. */
+    openRows?: ReadonlySet<T["id"]>;
+    onOpenRowsChange?: (open: ReadonlySet<T["id"]>) => void;
 
     /** Alternative blocks/card view renderer. When provided and viewMode is "blocks", renders this instead of the table. */
     blocksView?: (rows: T[]) => ReactNode;
@@ -114,6 +120,8 @@ export interface GridField<T> {
     list?: GridListSlot;
     /** `"hide"` keeps the field out of the table, for a line that only the list layout needs. */
     table?: "hide";
+    /** With `subRows`: the cell shows the row's depth, indented under guide lines, after its open/close chevron. */
+    tree?: boolean;
 }
 
 export function Grid<T extends { id: string | number }, Q>({
@@ -137,6 +145,9 @@ export function Grid<T extends { id: string | number }, Q>({
                                                                            onRowHover,
                                                                            listRow,
                                                                            expand,
+                                                                           subRows,
+                                                                           openRows,
+                                                                           onOpenRowsChange,
                                                                            blocksView,
                                                                            viewMode,
                                                                            reloadKey,
@@ -151,12 +162,8 @@ export function Grid<T extends { id: string | number }, Q>({
     const listMode = layout === "list" || (layout !== "table" && narrow === true);
     const [filtersOpen, setFiltersOpen] = useState<boolean>();
     const [expanded, setExpanded] = useState<T["id"]>();
-    const rowClick = expand
-        ? (row: T) => {
-            setExpanded(id => id === row.id ? undefined : row.id);
-            onRowClick?.(row);
-        }
-        : onRowClick;
+    const [ownOpen, setOwnOpen] = useState<ReadonlySet<T["id"]>>(() => new Set());
+    const open = openRows ?? ownOpen;
     const expansion = expand && ((row: T) => row.id === expanded ? expand(row) : undefined);
 
     const sameIdRowSpan = (field: keyof T, row: T, no: number, data: T[]) => {
@@ -398,6 +405,31 @@ export function Grid<T extends { id: string | number }, Q>({
     const reloading = loadingState && data === undefined && lastRowsRef.current !== undefined;
     const order = orderBy ?? filter.orderBy;
     const displayData = rows ? sortRows(rows, order) : data !== undefined ? data : (reloading ? lastRowsRef.current : undefined);
+    const tree = subRows && displayData && flattenTree(displayData, order, subRows, open);
+    const shownRows = tree ? tree.rows : displayData;
+    const metaOf = (row: T) => tree?.meta.get(row.id);
+    // Open rows the caller keeps without a handler stay as given, like a controlled input without onChange.
+    const toggles = (row: T) => (!openRows || !!onOpenRowsChange) && metaOf(row)?.open !== undefined;
+    const clickable = (row: T) => !!(onRowClick || expand || toggles(row));
+    const rowClick = (row: T) => {
+        if (toggles(row)) {
+            const next = new Set(open);
+            if (!next.delete(row.id)) next.add(row.id);
+            setOwnOpen(next);
+            onOpenRowsChange?.(next);
+        }
+        if (expand) setExpanded(id => id === row.id ? undefined : row.id);
+        onRowClick?.(row);
+    };
+    const treeCell = (f: GridField<T>, row: T, value: ReactNode) => {
+        const meta = f.tree && metaOf(row);
+        if (!meta) return value;
+        return <span className="gridTreeCell" style={{"--grid-tree-depth": meta.depth} as CSSProperties}>
+            {Array.from({length: meta.depth}, (_, d) => <i key={d} className="gridTreeGuide" style={{"--grid-tree-level": d} as CSSProperties}/>)}
+            <span className="gridTreeChevron" aria-hidden="true">{meta.open === undefined ? "" : meta.open ? "▾" : "▸"}</span>
+            {value}
+        </span>;
+    };
     const isLoading = loadingState && !reloading;
     // Both read the last completed load's verdict, and the footer counts displayData (current
     // rows, or the previous rows during a reload), so the "Load more" row and the "No more rows"
@@ -448,9 +480,9 @@ export function Grid<T extends { id: string | number }, Q>({
         </> : listMode ? (
             <div className="area gridListArea">
                 {reloading && <div className="gridReloadBar"/>}
-                {displayData && displayData.length > 0 && <div className={reloading ? "gridReloading" : undefined}>
-                    <GridListRows fields={fields} rows={displayData} onRowClick={rowClick} rowClassName={rowClassName} onRowHover={onRowHover} listRow={listRow} expansion={expansion}
-                                  cell={(f, row, i) => getValue(f, i, row, displayData)}/>
+                {shownRows && shownRows.length > 0 && <div className={reloading ? "gridReloading" : undefined}>
+                    <GridListRows fields={fields} rows={shownRows} onRowClick={rowClick} clickable={clickable} rowClassName={rowClassName} onRowHover={onRowHover} listRow={listRow} expansion={expansion}
+                                  cell={(f, row, i) => treeCell(f, row, getValue(f, i, row, shownRows))}/>
                 </div>}
                 {hasMore && <button type="button" onClick={loadMore} ref={containerRef} className="gridListLoadMore">Load more</button>}
                 {isEmpty && <div className="gridListState"><TipBox intent="default">No entries found!</TipBox></div>}
@@ -489,11 +521,13 @@ export function Grid<T extends { id: string | number }, Q>({
                             </th>
                         })}
                     </tr>
-                    {displayData?.map((row: any, i) => {
+                    {shownRows?.map((row: any, i) => {
                         let colSpanSkip = 0;
                         const more = expansion?.(row);
-                        return <Fragment key={i}><tr className={[rowClick && "gridRowClickable", rowClassName?.(row)].filter(Boolean).join(" ") || undefined}
-                                                     {...rowClick && {tabIndex: 0, ...rowHandlers(rowClick, row)}}
+                        const click = clickable(row);
+                        return <Fragment key={i}><tr className={[click && "gridRowClickable", rowClassName?.(row)].filter(Boolean).join(" ") || undefined}
+                                                     aria-expanded={metaOf(row)?.open}
+                                                     {...click && {tabIndex: 0, ...rowHandlers(rowClick, row)}}
                                                      {...onRowHover && {onMouseEnter: () => onRowHover(row), onMouseLeave: () => onRowHover(undefined)}}>{tableFields.map((f, s) => {
                             if (rowSpanCounts[s] > 1) {
                                 rowSpanCounts[s]--;
@@ -511,18 +545,20 @@ export function Grid<T extends { id: string | number }, Q>({
                             } else {
                                 rowSpan = f.rowSpan as any;
                             }
-                            const rowSpanValue = rowSpan?.(row, i, displayData);
+                            const rowSpanValue = rowSpan?.(row, i, shownRows);
                             if (rowSpanValue !== undefined && rowSpanValue > 1) {
                                 rowSpanCounts[s] = rowSpanValue;
                             }
 
-                            const colSpanValue = f.colSpan?.(row, i, displayData);
+                            const colSpanValue = f.colSpan?.(row, i, shownRows);
                             if (colSpanValue !== undefined && colSpanValue > 1) colSpanSkip = colSpanValue - 1;
 
                             const style: CSSProperties = {whiteSpace: f.wrap ? "normal" : "nowrap", ...f.style}
-                            const value = getValue(f, i, row, displayData);
-                            return <td key={s} rowSpan={rowSpanValue} colSpan={colSpanValue} align={f.align} style={style} className={f.wrap === "words" ? "gridWrapWords" : undefined}>
-                                {f.truncate ? <ToolTip message={value} anchor="target" overflowOnly display="block" className="gridTruncate" style={{maxWidth: f.truncate}}>{value}</ToolTip> : value}
+                            const value = getValue(f, i, row, shownRows);
+                            const shown = f.truncate ? <ToolTip message={value} anchor="target" overflowOnly display="block" className="gridTruncate" style={{maxWidth: f.truncate}}>{value}</ToolTip> : value;
+                            const className = [f.wrap === "words" && "gridWrapWords", f.tree && tree && "gridTreeTd"].filter(Boolean).join(" ") || undefined;
+                            return <td key={s} rowSpan={rowSpanValue} colSpan={colSpanValue} align={f.align} style={style} className={className}>
+                                {treeCell(f, row, shown)}
                             </td>
                         })}</tr>
                         {more !== undefined && <tr className="gridExpandedRow"><td colSpan={tableFields.length}>{more}</td></tr>}
@@ -554,6 +590,25 @@ export function Grid<T extends { id: string | number }, Q>({
         )}
         </ButtonAppearanceContext.Provider>
     </div>
+}
+
+/** The rows with each open row's sub rows under it, each level sorted, and every row's depth; `open` is set on a row
+ *  that has sub rows. The top level keeps its order: it is already sorted, by the grid or by the loader. */
+function flattenTree<T extends { id: string | number }>(top: T[], orderBy: GridOrderBy | undefined, subRows: (row: T) => T[] | undefined,
+                                                        open: ReadonlySet<T["id"]>) {
+    const rows: T[] = [];
+    const meta = new Map<T["id"], { depth: number, open?: boolean }>();
+    const add = (level: T[], depth: number) => {
+        for (const row of level) {
+            const sub = subRows(row);
+            const isOpen = sub && sub.length > 0 ? open.has(row.id) : undefined;
+            rows.push(row);
+            meta.set(row.id, {depth, open: isOpen});
+            if (sub && isOpen) add(sortRows(sub, orderBy), depth + 1);
+        }
+    };
+    add(top, 0);
+    return {rows, meta};
 }
 
 /** Numbers by value, the rest as text with digits by value; an empty value goes last either way. */
