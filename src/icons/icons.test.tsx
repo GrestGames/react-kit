@@ -35,6 +35,22 @@ describe("icons", () => {
         expect(parsed.querySelectorAll("path")).toHaveLength(2);
     });
 
+    it("refuses to give markup from inside a render, where React won't render it, rather than give none", () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        let thrown: unknown;
+        function Probe() {
+            try {
+                iconMarkup(CloseIcon);
+            } catch (e) {
+                thrown = e;
+            }
+            return null;
+        }
+        render(<Probe/>);
+        vi.restoreAllMocks();
+        expect(thrown).toBeInstanceOf(Error);
+    });
+
     it("colours a file by its extension, or its whole name without one", () => {
         const stroke = (name: string) => svg(render(<FileTypeIcon name={name}/>)).querySelectorAll("path")[1].getAttribute("stroke");
         expect(stroke("App.TSX")).toBe("#3178c6");

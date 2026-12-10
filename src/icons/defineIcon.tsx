@@ -32,12 +32,14 @@ export function iconFromNode(name: string, node: IconNode): IconType {
     return defineIcon(createLucideIcon(name, node.map(([tag, attrs], i) => [tag, {key: String(i), ...attrs}])));
 }
 
-/** `Icon` as standalone SVG markup, for a consumer that isn't React: a web component, a CSS mask. */
+/** `Icon` as standalone SVG markup, for a consumer that isn't React: a web component, a CSS mask. Call it outside
+ *  React's own work (not in a render or an effect): it renders synchronously, which React refuses there. */
 export function iconMarkup(Icon: IconType): string {
     const host = document.createElement("div");
     const root = createRoot(host);
     flushSync(() => root.render(<Icon/>));
     const markup = host.innerHTML;
     root.unmount();
+    if (!markup) throw new Error("iconMarkup can't render inside React's own work (a render or an effect)");
     return markup;
 }
