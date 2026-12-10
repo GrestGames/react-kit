@@ -1,8 +1,9 @@
 import {
-    Archive, ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpDown, Ban, Check, ChevronDown, ChevronLeft,
-    ChevronRight, ChevronUp, Circle, CircleHelp, Clock, Copy, Ellipsis, ExternalLink, FileText, Hourglass, Inbox, Info,
-    LoaderCircle, Lock, LockOpen, LogIn, Mail, Maximize2, Mic, Minus, OctagonX, Pencil, Play, Plus, Power, RefreshCw,
-    RotateCw, ScrollText, Search, Settings2, Square, Trash2, TriangleAlert, WrapText, X,
+    Archive, ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpDown, Ban, Check, ChevronDown,
+    ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, Clock, Copy, Dot, Ellipsis, ExternalLink, FileText,
+    Hourglass, Inbox, Info, LoaderCircle, Lock, LockOpen, LogIn, Mail, Maximize2, Mic, Minus, OctagonX, Pencil,
+    Play, Plus, Power, RefreshCw, RotateCw, ScrollText, Search, Settings2, Square, Table2, Trash2, TriangleAlert,
+    WrapText, X,
 } from "lucide-react";
 import {defineIcon, type IconProps} from "./defineIcon";
 
@@ -15,6 +16,8 @@ export const CloseIcon = /*#__PURE__*/ defineIcon(X);
 export const CopyIcon = /*#__PURE__*/ defineIcon(Copy);
 export const DeleteIcon = /*#__PURE__*/ defineIcon(Trash2);
 export const DocumentIcon = /*#__PURE__*/ defineIcon(FileText);
+/** A small filled mark, for a row that has no icon of its own. */
+export const DotIcon = /*#__PURE__*/ defineIcon(Dot);
 export const EditIcon = /*#__PURE__*/ defineIcon(Pencil);
 export const ErrorIcon = /*#__PURE__*/ defineIcon(OctagonX);
 export const ExternalLinkIcon = /*#__PURE__*/ defineIcon(ExternalLink);
@@ -40,6 +43,7 @@ export const SkipIcon = /*#__PURE__*/ defineIcon(Ban);
 export const SortIcon = /*#__PURE__*/ defineIcon(ArrowUpDown);
 export const StopIcon = /*#__PURE__*/ defineIcon(Square);
 export const SwitchIcon = /*#__PURE__*/ defineIcon(ArrowLeftRight);
+export const TableIcon = /*#__PURE__*/ defineIcon(Table2);
 export const UnlockIcon = /*#__PURE__*/ defineIcon(LockOpen);
 export const WaitingIcon = /*#__PURE__*/ defineIcon(Hourglass);
 export const WarningIcon = /*#__PURE__*/ defineIcon(TriangleAlert);
