@@ -1,6 +1,7 @@
 import {useState, useRef, useEffect, type ReactNode, KeyboardEvent} from "react";
 import {CONFIRM_DOUBLE_WINDOW_MS, DEFAULT_CONFIRM_DOUBLE_TEXT} from "../form/confirmDouble";
 import {alertError} from "../ErrorTracker";
+import {SpinnerIcon} from "../icons/icons";
 import "../form/ActionMenu.css";
 
 export interface ActionMenuItem {
@@ -92,7 +93,7 @@ export function MenuItems({items, onClose}: {items: ActionMenuItem[]; onClose: (
                     {item.icon && <span className="tv2ActionMenuItemIcon" aria-hidden>{item.icon}</span>}
                     {armed ? (item.confirmDoubleText ?? DEFAULT_CONFIRM_DOUBLE_TEXT) : item.label}
                 </span>
-                {pending && <span className="tv2ActionMenuSpinner" aria-hidden>⟳</span>}
+                {pending && <span className="tv2ActionMenuSpinner" aria-hidden><SpinnerIcon/></span>}
             </div>;
         })}
     </>;

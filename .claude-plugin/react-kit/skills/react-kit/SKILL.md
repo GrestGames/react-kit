@@ -1,6 +1,6 @@
 ---
 name: react-kit
-description: Use whenever a project depends on grest-react-kit (the grest-ts React UI library). Trigger signals: package.json contains "grest-react-kit"; imports from "grest-react-kit" or "grest-react-kit/router"; mentions of react-kit, useAsyncForm, FormRoot, Grid, TipBox, RkToast/RkConfirm/RkOverlayHost, Button/PillButton/IconButton, ToolTip/ContextMenu/Popover, the --rk-* tokens or the Intent vocabulary; the user asks to build a form, input, modal, overlay, table/grid, or any UI element in such a project.
+description: Use whenever a project depends on grest-react-kit (the grest-ts React UI library). Trigger signals: package.json contains "grest-react-kit"; imports from "grest-react-kit", "grest-react-kit/router" or "grest-react-kit/icons"; mentions of react-kit, useAsyncForm, FormRoot, Grid, TipBox, RkToast/RkConfirm/RkOverlayHost, Button/PillButton/IconButton, ToolTip/ContextMenu/Popover, the --rk-* tokens or the Intent vocabulary; the user asks to build a form, input, modal, overlay, table/grid, or any UI element in such a project.
 ---
 
 # grest-react-kit
@@ -56,6 +56,11 @@ Reach for these before hand-rolling. Exact props live in the source files / `exa
 - Overlay z-index must be `var(--rk-z-overlay)` — never a hardcoded value.
 
 **Feedback** — `TipBox` (+ `SuccessBox`/`WarningBox`/`ErrorBox`/`NeutralTipBox`), `Alert`, `Toast`, `ProgressBar`, `Loading` (inline loader bar + optional label; use instead of a raw `.loader` div), `LoadingPopup`, `BatchProgressPopup`.
+
+**Icons** — `grest-react-kit/icons`, never a text symbol (✕ ✓ ⟳ ▾ ▸ ⋯ ↗ ⚠) or a hand-drawn `<svg>`: icons are named by what they're for, so pick by meaning (`CloseIcon` closes or removes, `RefreshIcon` re-reads, `RestartIcon` restarts, `ExternalLinkIcon` leaves the app, `MoreIcon` opens a menu).
+- Sized to the surrounding text (`1em`) and `currentColor` by default, so `<button>Retry <RefreshIcon/></button>` lines up; a fixed size is `size={ICON_SIZE.row}` (`small` 12 · `row` 14 · `button` 16 · `large` 20). Colour comes from the parent or `color`; status colours (`--rk-success/warning/danger`) only for status.
+- Expand/collapse: `<DisclosureIcon open={open}/>` (turns with a transition). Loading: `<SpinnerIcon/>` (turns by itself). Files and folders in trees: `<FileTypeIcon name="App.tsx"/>`, `<FileTypeIcon name="src" folder open/>`.
+- An icon the set lacks: `defineIcon(LucideComponent)` (or `iconFromNode(name, node)` for lucide's shape data) gives it the same defaults; one every app would want belongs in react-kit's `src/icons/icons.tsx`.
 
 **Layout & nav** — `Cards`/`Card` (`variant="add"` for a "+" tile; `layout="plain"` drops the centered column and padding so the children lay out the card edge to edge; `onClick` makes it a button, `href` a link opening a new tab, both with hover and press states), `Tabs` (`urlKey` persists active tab; lazy `body` factories; `layout="side"` for a compact left nav with `group` headings, `danger` tabs pinned to the bottom, for settings panels with many sections; ARIA tablist with arrow-key navigation; side nav sized by `--rk-tabs-side-width` / `--rk-tabs-side-min-height`), `TopMenu`, `MainArea`, `SidePane` (resizable side panel: controlled `width`/`onWidthChange`, `side="left"|"right"`, `minWidth`/`maxWidth`/`minContentWidth`), `Separator`, `MiniTip`, `StepBar`, `SlideDeck`, `AutoHeight`. Routing: `grest-react-kit/router` (`Router`, `RouterProvider`, `RouterOutlet`, `useRouter`, `useRouteKey`).
 

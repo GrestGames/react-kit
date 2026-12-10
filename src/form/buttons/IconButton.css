@@ -75,12 +75,3 @@
     line-height: 1;
 }
 
-.rkIconButtonSpinner > span {
-    display: inline-block;
-    animation: rkIconButtonSpin 0.8s linear infinite;
-}
-
-@keyframes rkIconButtonSpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-}

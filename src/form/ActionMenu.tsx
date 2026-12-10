@@ -4,6 +4,7 @@ import {autoUpdate, flip, offset, type Placement, shift, size, useFloating} from
 import {ToolTipSupported, wrapToolTip} from "../mini/ToolTip";
 import {overOffset, type OverlayPlacement} from "../mini/overlayPlacement";
 import {ActionMenuItem, MenuItems} from "../menu/MenuItems";
+import {MoreIcon} from "../icons/icons";
 import "./ActionMenu.css";
 
 export type {ActionMenuItem};
@@ -13,7 +14,7 @@ interface ActionMenuProps extends ToolTipSupported {
     /** Menu placement relative to the trigger: a Floating UI placement, or "over"
      *  to center on it. Default "bottom-end". */
     placement?: OverlayPlacement;
-    /** Trigger content; defaults to the ⋯ glyph. Visual only — the menu owns the
+    /** Trigger content; defaults to `MoreIcon` (⋯). Visual only — the menu owns the
      *  click/keyboard interaction, so don't pass an interactive element. */
     trigger?: ReactNode;
     /** Color of the default trigger. */
@@ -31,7 +32,7 @@ interface ActionMenuProps extends ToolTipSupported {
  * picks the preferred side+alignment, then flip up / shift in / cap height + scroll
  * keep it on-screen when the preferred side has no room.
  */
-export function ActionMenu({items, placement = "bottom-end", trigger = "⋯", triggerColor, appearance = "ghost", title, titleProps}: ActionMenuProps) {
+export function ActionMenu({items, placement = "bottom-end", trigger = <MoreIcon/>, triggerColor, appearance = "ghost", title, titleProps}: ActionMenuProps) {
     const [open, setOpen] = useState(false);
     const [dark, setDark] = useState(false);
 

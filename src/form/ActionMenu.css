@@ -132,15 +132,7 @@
 }
 
 .tv2ActionMenuSpinner {
-    display: inline-block;
-    line-height: 1;
-    animation: tv2ActionMenuSpin 0.9s linear infinite;
-}
-
-@keyframes tv2ActionMenuSpin {
-    to {
-        transform: rotate(360deg);
-    }
+    display: inline-flex;
 }
 
 .tv2ActionMenuSeparator {

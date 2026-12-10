@@ -35,6 +35,10 @@ live gallery of all of it (`cd example && npm run dev`).
 - **Data display** — `Grid` (server-driven sort / page / query, or `rows` the caller holds, sorted in place), `GridCards`,
   `FileGrid`/`FileGridMini`, `LazyDataSet`, `FileViewer`/`FileIframe`. Formatted text: `Currency`,
   `Percent`, `Sq`, `FileSize`, `RelativeDate`, `DatePast`.
+- **Icons** — `grest-react-kit/icons`: [lucide](https://lucide.dev) icons named by what they're for (`CloseIcon`,
+  `RefreshIcon`, `WarningIcon`, `DisclosureIcon open`, `SpinnerIcon`, …), sized to the text around them unless given a
+  `size` (`ICON_SIZE.small/row/button/large`), in `currentColor`; `FileTypeIcon` for file trees; `defineIcon` /
+  `iconFromNode` to add an app's own with the same defaults.
 - **Hooks & utils** — async state (`useAsyncState`, `useAsyncEffect`, `useOnlyLatestResult`),
   positioning (`useDropDownPositioning`, `useOutsideClick`), and utilities (`ArrayUtils`,
   `DateUtils`, `StringUtils`, `EnumHelper`, `deepClone`, `download`, `isPromise`, `Decimal2`).

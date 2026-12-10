@@ -712,7 +712,7 @@ describe("Grid tree rows", () => {
         {title: "RAM", value: "mem" as const, sortName: "mem" as const, sortDir: "desc" as const},
     ];
     const shown = (container: HTMLElement) =>
-        Array.from(container.querySelectorAll("table.grid tr")).slice(1).map(tr => tr.querySelector("td")?.textContent?.replace(/[▸▾]/, ""));
+        Array.from(container.querySelectorAll("table.grid tr")).slice(1).map(tr => tr.querySelector("td")?.textContent);
     type Extra = {onRowClick?: (n: N) => void, openRows?: ReadonlySet<string>, onOpenRowsChange?: (o: ReadonlySet<string>) => void, layout?: "list"}
     const grid = (props: Extra = {}) =>
         <Grid<N, any> rows={tree} subRows={n => n.kids} hideFooter filtersUrlKeyName="tree" fields={fields} defaultOrderBy={{field: "mem", dir: "desc"}} {...props}/>;
