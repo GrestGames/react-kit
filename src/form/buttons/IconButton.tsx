@@ -1,5 +1,6 @@
 import {useState, type CSSProperties, type MouseEvent, type ReactNode} from "react";
 import {ToolTipSupported, wrapToolTip} from "../../mini/ToolTip";
+import {SpinnerIcon} from "../../icons/icons";
 import "./IconButton.css";
 
 interface IconButtonProps extends ToolTipSupported {
@@ -42,6 +43,6 @@ export function IconButton({icon, onClick, title, titleProps, size, color, disab
                 className={cls} style={Object.keys(style).length ? style : undefined}
                 aria-busy={loading || undefined}>
             <span className="rkIconButtonIcon">{icon}</span>
-            {loading && <span className="rkIconButtonSpinner" aria-hidden><span>⟳</span></span>}
+            {loading && <span className="rkIconButtonSpinner" aria-hidden><SpinnerIcon/></span>}
         </button>);
 }

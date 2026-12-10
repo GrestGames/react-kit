@@ -1,0 +1,21 @@
+/* Sits on the text's baseline like a glyph: lucide draws inside a 24 box with 2px of air at the bottom. */
+.rkIcon {
+    flex-shrink: 0;
+    vertical-align: -0.125em;
+}
+
+.rkIconSpin {
+    animation: rkIconSpin 0.9s linear infinite;
+}
+
+@keyframes rkIconSpin {
+    to { transform: rotate(360deg); }
+}
+
+.rkIconDisclosure {
+    transition: transform 0.12s ease;
+}
+
+.rkIconDisclosure[data-open] {
+    transform: rotate(90deg);
+}

@@ -2,6 +2,7 @@ import "./FileGridMini.css";
 import {useRef, useState, useEffect} from "react";
 import {FileIcon} from "../other/FileIcon";
 import {FileViewer} from "../../mini/FileViewer";
+import {CloseIcon} from "../../icons/icons";
 
 export interface FileGridMiniItem {
     fileName: string;
@@ -45,7 +46,7 @@ export function FileGridMini({size = 80, data, onAddFile, addFileLoading, alignR
                 <span className="fgmLink" style={{cursor: "pointer"}} onClick={() => setViewerIndex(i)}>
                     <FileIcon fileName={e.fileName} sample={e.iconUrl} width={size} height={size}/>
                 </span>
-                {e.deleteAction && <span className="fgmDeleteBtn" onClick={async (ev) => { ev.stopPropagation(); await e.deleteAction!(); }}>&times;</span>}
+                {e.deleteAction && <span className="fgmDeleteBtn" onClick={async (ev) => { ev.stopPropagation(); await e.deleteAction!(); }}><CloseIcon/></span>}
             </div>)}
             {onAddFile && <div className={addCls}
                 onClick={() => !addFileLoading && addFileInput.current?.click()}

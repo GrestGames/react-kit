@@ -44,8 +44,9 @@
     background: rgba(0, 0, 0, 0.5);
     color: var(--rk-on-scrim);
     font-size: var(--rk-font-size-large);
-    line-height: 20px;
-    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     opacity: 0;
     transition: opacity 150ms;

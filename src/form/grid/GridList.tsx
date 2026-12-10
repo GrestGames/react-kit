@@ -3,6 +3,7 @@ import type {GridField, GridOrderBy} from "./Grid";
 import {Button} from "../buttons/Button";
 import {ButtonAppearanceContext} from "../buttons/buttonAppearance";
 import "./GridList.css";
+import {ChevronRightIcon, SortIcon} from "../../icons/icons";
 
 /** Where a field goes in the list layout. Untagged fields are detail lines: `label value`, or just the value when untitled. */
 export type GridListSlot = "title" | "subtitle" | "trailing" | "actions" | "hide";
@@ -109,7 +110,7 @@ export function GridListRows<T extends { id: string | number }>({fields, rows, c
                     <span className={"gridListValue" + (isEmpty(f.title) ? " gridListWide" : "")}>{v}</span>
                 </Fragment>)}</div>}
                 {actions.length > 0 ? <div className="gridListActions">{actions.map(({v}, s) => <Fragment key={s}>{v}</Fragment>)}</div>
-                    : onRowClick && <span className="gridListChevron" aria-hidden="true">›</span>}
+                    : onRowClick && <span className="gridListChevron" aria-hidden="true"><ChevronRightIcon/></span>}
                 {expanded}
             </li>;
         })}
@@ -129,7 +130,7 @@ function GridListSort<T>({fields, orderBy, onSort}: {
     if (options.length === 0) return null;
     const current = options.findIndex(o => o.field === orderBy?.field && o.dir === (orderBy?.dir || "asc"));
     return <label className="gridListSort">
-        <span aria-hidden="true">⇅</span>
+        <SortIcon aria-hidden/>
         <select aria-label="Sort by" value={current} onChange={(e) => {
             const o = options[Number(e.target.value)];
             if (o) onSort(o.field, o.dir);

@@ -1,5 +1,6 @@
 import React, {CSSProperties, ReactNode, useEffect} from "react";
 import "./Panel.css"
+import {CloseIcon} from "../icons/icons";
 import {useDisableMainPage} from "../MyPage";
 
 export interface Props {
@@ -45,7 +46,7 @@ export function Panel({children, title, icon, kind, subTitle, width, zIndex, sty
                 </div>
             </div>}
 
-            {onClose && <button type="button" className="closeButton" aria-label="Close" onClick={onClose}>X</button>}
+            {onClose && <button type="button" className="closeButton" aria-label="Close" onClick={onClose}><CloseIcon/></button>}
         </div>
 
         <div className="panelInner" style={{width: "100%", height: "100%"}}>

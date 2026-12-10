@@ -1,5 +1,6 @@
 import React from "react"
 import {type Intent, resolveColorVar} from "../intents"
+import {CheckIcon} from "../icons/icons"
 
 interface StepBarProps {
     steps: readonly string[]
@@ -48,7 +49,7 @@ export function StepBar({steps, current, onStepClick, canNavigate, intent, hue}:
                         boxShadow: active ? `0 0 0 4px color-mix(in srgb, ${color} 22%, transparent)` : "none",
                         transition: "background 0.2s, color 0.2s, box-shadow 0.2s",
                     }}>
-                        {done ? "✓" : i + 1}
+                        {done ? <CheckIcon strokeWidth={3}/> : i + 1}
                     </div>
                     <div style={{
                         fontSize: 10, fontWeight: active ? 600 : 400, whiteSpace: "nowrap",

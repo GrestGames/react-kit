@@ -2,6 +2,7 @@ import {Fragment, KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, u
 import {RouteSlotContext, useRouter, useRouteSlot, type RouteSlot} from "../../router";
 import {useIsMobile} from "../../responsive/useResponsive";
 import {IconButton} from "../buttons/IconButton";
+import {ChevronLeftIcon} from "../../icons/icons";
 import "./Tabs.css"
 
 /** Inside a router panel the selection is the panel's next URL segment (`?user=id/tab/nestedTab`);
@@ -160,7 +161,7 @@ export function Tabs({tabs, defaultTab = "", layout = "top", urlKey}: Props) {
     const body = <div ref={contentRef} id={`${baseId}-panel`} role={drilled ? "region" : "tabpanel"} aria-labelledby={drilled ? `${baseId}-title` : tabId(current)}
                       className={(ready ? "tabsContentLoaded" : "tabsContentInit") + " tabsContent"}>
         {side && <div className="tabsTitleRow">
-            {drilled && <IconButton icon="‹" title="Back" size={22} className="tabsBack" onClick={back}/>}
+            {drilled && <IconButton icon={<ChevronLeftIcon/>} title="Back" size={22} className="tabsBack" onClick={back}/>}
             <h2 id={`${baseId}-title`} className="tabsTitle">{currentTab?.title}</h2>
             <div className="tabsTitleActions">{currentTab?.actions?.()}</div>
         </div>}

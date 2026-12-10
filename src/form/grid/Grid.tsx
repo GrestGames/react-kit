@@ -12,6 +12,7 @@ import {GridListRows, GridListSlot, GridListToolbar, isEmpty as isEmptyValue, ro
 import {ButtonAppearanceContext} from "../buttons/buttonAppearance";
 import {queryPairs} from "../../router/Router";
 import {ToolTip} from "../../mini/ToolTip";
+import {DisclosureIcon} from "../../icons/icons";
 
 type FilterState<Q> = Q & GridQuery;
 
@@ -426,7 +427,7 @@ export function Grid<T extends { id: string | number }, Q>({
         if (!meta) return value;
         return <span className="gridTreeCell" style={{"--grid-tree-depth": meta.depth} as CSSProperties}>
             {Array.from({length: meta.depth}, (_, d) => <i key={d} className="gridTreeGuide" style={{"--grid-tree-level": d} as CSSProperties}/>)}
-            <span className="gridTreeChevron" aria-hidden="true">{meta.open === undefined ? "" : meta.open ? "▾" : "▸"}</span>
+            <span className="gridTreeChevron" aria-hidden="true">{meta.open !== undefined && <DisclosureIcon open={meta.open}/>}</span>
             {value}
         </span>;
     };

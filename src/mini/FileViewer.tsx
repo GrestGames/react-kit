@@ -2,6 +2,7 @@ import "./FileViewer.css";
 import {useEffect, useCallback, useState} from "react";
 import {createPortal} from "react-dom";
 import {FileIcon} from "../form/other/FileIcon";
+import {ChevronLeftIcon, ChevronRightIcon, CloseIcon} from "../icons/icons";
 
 export interface FileViewerFile {
     fileUrl: string;
@@ -74,12 +75,12 @@ export function FileViewer({files, currentIndex, onClose, onIndexChange}: Props)
 
     return createPortal(
         <div className={"fileViewerOverlay" + readyCls} onClick={onClose}>
-            <span className="fileViewerClose" onClick={onClose}>&times;</span>
-            {hasNav && <span className="fileViewerArrow fileViewerArrowLeft" onClick={e => { e.stopPropagation(); goPrev(); }}>&lsaquo;</span>}
+            <span className="fileViewerClose" onClick={onClose}><CloseIcon/></span>
+            {hasNav && <span className="fileViewerArrow fileViewerArrowLeft" onClick={e => { e.stopPropagation(); goPrev(); }}><ChevronLeftIcon/></span>}
             <div className="fileViewerContent">
                 {content}
             </div>
-            {hasNav && <span className="fileViewerArrow fileViewerArrowRight" onClick={e => { e.stopPropagation(); goNext(); }}>&rsaquo;</span>}
+            {hasNav && <span className="fileViewerArrow fileViewerArrowRight" onClick={e => { e.stopPropagation(); goNext(); }}><ChevronRightIcon/></span>}
             <div className="fileViewerFileName">{file.fileName}</div>
         </div>,
         document.body
