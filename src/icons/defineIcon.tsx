@@ -26,5 +26,6 @@ export function defineIcon(Lucide: LucideIcon, className = "rkIcon"): IconType {
 
 /** An icon drawn from lucide's shape data, e.g. the `lucide` package's (`import {Server} from "lucide"`). */
 export function iconFromNode(name: string, node: IconNode): IconType {
-    return defineIcon(createLucideIcon(name, node));
+    // lucide-react renders the shapes as a child array, and the vanilla package's data has no React keys.
+    return defineIcon(createLucideIcon(name, node.map(([tag, attrs], i) => [tag, {key: String(i), ...attrs}])));
 }

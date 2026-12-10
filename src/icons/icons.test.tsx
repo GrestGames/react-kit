@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import {render} from "@testing-library/react";
 import {CloseIcon, DisclosureIcon, FileTypeIcon, iconFromNode, SpinnerIcon} from "./index";
 
@@ -19,9 +19,12 @@ describe("icons", () => {
         expect(svg(render(<DisclosureIcon open/>)).hasAttribute("data-open")).toBe(true);
     });
 
-    it("draws an icon from lucide's shape data", () => {
-        const Box = iconFromNode("box", [["rect", {x: "3", y: "3", width: "18", height: "18"}]]);
+    it("draws an icon from lucide's shape data, which has no React keys", () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const Box = iconFromNode("box", [["rect", {x: "3", y: "3", width: "18", height: "18"}], ["path", {d: "M3 12h18"}]]);
         expect(svg(render(<Box/>)).querySelector("rect")?.getAttribute("width")).toBe("18");
+        expect(error).not.toHaveBeenCalled();
+        error.mockRestore();
     });
 
     it("colours a file by its extension, or its whole name without one", () => {
