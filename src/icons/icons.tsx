@@ -1,14 +1,16 @@
 import {
     Archive, ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpDown, Ban, Check, ChevronDown,
-    ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, Clock, Code, Columns2, Copy, Dot, Ellipsis, ExternalLink,
-    Eye, FileText, Hourglass, Inbox, Info, LoaderCircle, Lock, LockOpen, LogIn, Mail, Maximize2, Mic, Minus, OctagonX,
-    Pencil, Play, Plus, Power, RefreshCw, RotateCw, Rows2, ScrollText, Search, Settings2, Square, Table2, Trash2,
-    TriangleAlert, WrapText, X,
+    ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, Clock, Code, Columns2, Copy, Dot, Download, Ellipsis,
+    ExternalLink, Eye, FileText, Hourglass, Inbox, Info, LoaderCircle, Lock, LockOpen, LogIn, Mail, Maximize2, Mic,
+    Minus, OctagonX, Paperclip, Pencil, Play, Plus, Power, RefreshCw, RotateCw, Rows2, ScrollText, Search, Settings2,
+    Square, Table2, Trash2, TriangleAlert, WrapText, X,
 } from "lucide-react";
 import {defineIcon, type IconProps} from "./defineIcon";
 
 // What each is for, not what it looks like: a new use picks by meaning, and a shape changes in one place.
 export const AddIcon = /*#__PURE__*/ defineIcon(Plus);
+/** Attach a file, e.g. to a message. */
+export const AttachIcon = /*#__PURE__*/ defineIcon(Paperclip);
 export const ArchiveIcon = /*#__PURE__*/ defineIcon(Archive);
 export const CheckIcon = /*#__PURE__*/ defineIcon(Check);
 export const ClockIcon = /*#__PURE__*/ defineIcon(Clock);
@@ -18,6 +20,7 @@ export const ColumnsIcon = /*#__PURE__*/ defineIcon(Columns2);
 export const CopyIcon = /*#__PURE__*/ defineIcon(Copy);
 export const DeleteIcon = /*#__PURE__*/ defineIcon(Trash2);
 export const DocumentIcon = /*#__PURE__*/ defineIcon(FileText);
+export const DownloadIcon = /*#__PURE__*/ defineIcon(Download);
 /** A small filled mark, for a row that has no icon of its own. */
 export const DotIcon = /*#__PURE__*/ defineIcon(Dot);
 export const EditIcon = /*#__PURE__*/ defineIcon(Pencil);

@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from "vitest";
 import {render} from "@testing-library/react";
-import {CloseIcon, DisclosureIcon, FileTypeIcon, iconFromNode, SpinnerIcon} from "./index";
+import {CloseIcon, DisclosureIcon, FileTypeIcon, iconFromNode, iconMarkup, SpinnerIcon} from "./index";
 
 const svg = (el: ReturnType<typeof render>) => el.container.querySelector("svg")!;
 
@@ -25,6 +25,14 @@ describe("icons", () => {
         expect(svg(render(<Box/>)).querySelector("rect")?.getAttribute("width")).toBe("18");
         expect(error).not.toHaveBeenCalled();
         error.mockRestore();
+    });
+
+    it("give their markup to a consumer that isn't React, standalone so it can be a data URL", () => {
+        const markup = iconMarkup(CloseIcon);
+        const parsed = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
+        expect(parsed.namespaceURI).toBe("http://www.w3.org/2000/svg");
+        expect(parsed.getAttribute("viewBox")).toBe("0 0 24 24");
+        expect(parsed.querySelectorAll("path")).toHaveLength(2);
     });
 
     it("colours a file by its extension, or its whole name without one", () => {

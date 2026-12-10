@@ -1,4 +1,6 @@
 import {forwardRef} from "react";
+import {flushSync} from "react-dom";
+import {createRoot} from "react-dom/client";
 import {createLucideIcon, type IconNode, type LucideIcon, type LucideProps} from "lucide-react";
 import "./icons.css";
 
@@ -28,4 +30,14 @@ export function defineIcon(Lucide: LucideIcon, className = "rkIcon"): IconType {
 export function iconFromNode(name: string, node: IconNode): IconType {
     // lucide-react renders the shapes as a child array, and the vanilla package's data has no React keys.
     return defineIcon(createLucideIcon(name, node.map(([tag, attrs], i) => [tag, {key: String(i), ...attrs}])));
+}
+
+/** `Icon` as standalone SVG markup, for a consumer that isn't React: a web component, a CSS mask. */
+export function iconMarkup(Icon: IconType): string {
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    flushSync(() => root.render(<Icon/>));
+    const markup = host.innerHTML;
+    root.unmount();
+    return markup;
 }
