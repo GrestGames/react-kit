@@ -3,6 +3,7 @@ import {useState} from "react";
 import {FileIcon} from "../other/FileIcon";
 import {Button} from "../buttons/Button";
 import {FileViewer} from "../../mini/FileViewer";
+import {CloseIcon} from "../../icons/icons";
 
 export interface Props {
     box: {
@@ -30,7 +31,7 @@ export function FileGrid({data, box, showDeleteButton}: Props) {
             {data.map((e, i) => <div key={i} className="fileBox" style={{width: box.width}}>
 
                 {showDeleteButton && <div className="deleteLinkArea">
-                    <Button intent="danger" onClick={async () => e.deleteAction()} className="deleteLink">X</Button>
+                    <Button intent="danger" onClick={async () => e.deleteAction()} className="deleteLink"><CloseIcon/></Button>
                 </div>}
 
                 <span className="fileLink" style={{cursor: "pointer"}} onClick={() => setViewerIndex(i)}>

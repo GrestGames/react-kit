@@ -4,6 +4,7 @@ import {FormObject} from "../useAsyncForm";
 import {useForm} from "../Form";
 import {ButtonAppearance, ButtonAppearanceContext} from "./buttonAppearance";
 import {ButtonPrimitive, PrimitiveButtonProps} from "./ButtonPrimitive";
+import {CloseIcon} from "../../icons/icons";
 
 export interface ButtonProps extends PrimitiveButtonProps {
     onClick?: () => Promise<any> | void,
@@ -76,7 +77,7 @@ export function ArrayPushButton<T>({prop, blank, ...props}: Omit<ButtonProps, "o
  */
 export function ArrayRemoveButtonOLD<T>({prop, index, ...props}: { prop: FormObject<T[]>, index: number, style?: CSSProperties }) {
     return AnyButton({
-        children: "X",
+        children: <CloseIcon/>,
         ...props,
         type: "button",
         intent: "danger",
@@ -89,7 +90,7 @@ export function ArrayRemoveButtonOLD<T>({prop, index, ...props}: { prop: FormObj
 
 export function ArrayRemoveButton<T>({prop, ...props}: { prop: FormObject<T>, style?: CSSProperties }) {
     return AnyButton({
-        children: "X",
+        children: <CloseIcon/>,
         ...props,
         type: "button",
         intent: "danger",
