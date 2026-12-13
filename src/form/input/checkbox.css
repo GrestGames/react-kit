@@ -13,6 +13,14 @@
     opacity: 0.5;
 }
 
+.cbLabel {
+    cursor: pointer;
+}
+
+.cbLabel.disabled {
+    cursor: default;
+}
+
 .cbText {
     margin-left: 6px;
 }

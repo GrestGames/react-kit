@@ -44,7 +44,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
                         />
                     </td>
                     <td align="left">
-                        <label htmlFor={label}>
+                        <label htmlFor={label} className={props.readOnly || data.readOnly ? "cbLabel disabled" : "cbLabel"}>
                             {item.name}
                         </label>
                     </td>
