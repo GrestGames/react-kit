@@ -13,12 +13,19 @@
     opacity: 0.5;
 }
 
-.cbLabel {
-    cursor: pointer;
+.cbGroupItem > .formItem {
+    display: flex;
 }
 
-.cbLabel.disabled {
-    cursor: default;
+.cbGroupItem .cb {
+    flex: 1;
+    margin: 0;
+    padding: 2px 4px;
+    border-radius: var(--rk-radius-sm);
+}
+
+.cbGroupItem .cb:not(.disabled):hover {
+    background: var(--rk-bg-hover);
 }
 
 .cbText {
