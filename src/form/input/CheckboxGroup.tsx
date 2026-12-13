@@ -18,7 +18,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
         }
     }
     // Each option is the checkbox's own label, stretched over the row: the whole row shows the pointer and toggles.
-    return <div className="cbGroup">
+    return <div>
         {props.options.map((item, index) => {
             const checked = Boolean(data.value?.indexOf(item.id) >= 0);
             const thisChanged = data.isChanged && (!checked && initialCheckedKeys.has(item.id) || checked && !initialCheckedKeys.has(item.id));
