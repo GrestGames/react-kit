@@ -6,6 +6,7 @@ import {
     offset,
     type Placement,
     shift,
+    size,
     useClick,
     useDismiss,
     useFloating,
@@ -24,9 +25,14 @@ const POPUP_PANEL_STYLE: React.CSSProperties = {
     borderRadius: 8,
     boxShadow: "var(--rk-shadow)",
     padding: 8,
+    // So the cap below counts the padding and border too.
+    boxSizing: "border-box",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
+    // Set by the `size` middleware: a tall popup scrolls, or lets a child with `minHeight: 0` shrink, at the screen's edge.
+    maxHeight: "var(--rk-popup-available-height, none)",
+    overflowY: "auto",
 };
 
 export interface AnchoredPopupConfig {
@@ -67,7 +73,12 @@ export function useAnchoredPopup(opts?: AnchoredPopupConfig): AnchoredPopupResul
         placement: over ? "bottom" : (opts!.placement as Placement),
         middleware: over
             ? [offset(({rects}) => -(rects.reference.height / 2 + rects.floating.height / 2)), shift({padding: 8})]
-            : [offset(6), flip({padding: 8}), shift({padding: 8})],
+            : [offset(6), flip({padding: 8}), size({
+                padding: 8,
+                apply({availableHeight, elements}) {
+                    elements.floating.style.setProperty("--rk-popup-available-height", `${Math.max(0, availableHeight)}px`);
+                },
+            }), shift({padding: 8})],
         whileElementsMounted: autoUpdate,
     });
 
