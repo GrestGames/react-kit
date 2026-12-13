@@ -25,6 +25,8 @@ const POPUP_PANEL_STYLE: React.CSSProperties = {
     borderRadius: 8,
     boxShadow: "var(--rk-shadow)",
     padding: 8,
+    // So the cap below counts the padding and border too.
+    boxSizing: "border-box",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
