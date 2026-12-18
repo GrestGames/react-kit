@@ -8,9 +8,9 @@
   "plugins": [
     {
       "name": "react-kit",
-      "source": "./.claude-plugin/react-kit",
+      "source": "./.agents",
       "description": "Component catalog, the use-react-kit-or-ask decision rule, and bundled form docs for grest-react-kit. Activates whenever Claude works in a project that depends on grest-react-kit.",
-      "version": "0.0.1",
+      "version": "0.0.2",
       "author": {
         "name": "GrestGames"
       },
