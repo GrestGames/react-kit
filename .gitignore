@@ -15,3 +15,4 @@ node_modules
 docs-web/src/
 docs-web/build/
 docs-web/.vitepress/cache/
+/.claude/settings.local.json
