@@ -127,3 +127,9 @@ small X" cases are already solved. (Form-specific inputs/lifecycle live in
 npm run typecheck   # tsc --noEmit
 npm test            # vitest run
 ```
+
+## Agent skill
+
+The [react-kit skill](.agents/skills/react-kit/SKILL.md) includes the component guide and form reference.
+Copy the whole skill directory for standalone use. The Claude marketplace serves the same files.
+After editing `src/form/README.md`, run `npm run build:skill` and commit the refreshed reference.

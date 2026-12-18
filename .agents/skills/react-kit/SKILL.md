@@ -1,11 +1,11 @@
 ---
 name: react-kit
-description: Use whenever a project depends on grest-react-kit (the grest-ts React UI library). Trigger signals: package.json contains "grest-react-kit"; imports from "grest-react-kit", "grest-react-kit/router" or "grest-react-kit/icons"; mentions of react-kit, useAsyncForm, FormRoot, Grid, TipBox, RkToast/RkConfirm/RkOverlayHost, Button/PillButton/IconButton, ToolTip/ContextMenu/Popover, the --rk-* tokens or the Intent vocabulary; the user asks to build a form, input, modal, overlay, table/grid, or any UI element in such a project.
+description: Build grest-react-kit interfaces using its components, forms, overlays, router and CSS tokens. Use for projects that depend on grest-react-kit.
 ---
 
 # grest-react-kit
 
-`grest-react-kit` is a source-distributed React UI library built on grest-ts schemas: forms, inputs, overlays, grid, feedback, layout, and async hooks, all drawing from one `--rk-*` token theme and a shared `Intent` vocabulary. The library source (`/workspace/react-kit` when present) and its `example/` gallery are the live reference; this skill is the decision layer.
+`grest-react-kit` is a source-distributed React UI library built on grest-ts schemas: forms, inputs, overlays, grid, feedback, layout, and async hooks, all drawing from one `--rk-*` token theme and a shared `Intent` vocabulary. The library source (when available) and its `example/` gallery are the live reference; this skill is the decision layer.
 
 ## The one rule
 
@@ -47,7 +47,7 @@ Reach for these before hand-rolling. Exact props live in the source files / `exa
 - File: `FileUpload` (single), `FileMultiUpload`.
 - Inline editing: `InlineEditWrap` + `useInlineEdit`.
 
-**Forms** — `useAsyncForm` + `<Form prop={F}>` bind a grest-ts schema; validation surfaces automatically per field. `DeleteObjectSection` for delete flows. **Read `form-README.md` (this skill dir) before writing any create/edit form** — it covers the schema-first pattern and the traps (`orUndefined` vs required, `IsUnion` vs `IsDiscriminated`, file uploads, multi-tab forms).
+**Forms** — `useAsyncForm` + `<Form prop={F}>` bind a grest-ts schema; validation surfaces automatically per field. `DeleteObjectSection` for delete flows. **Read `references/forms.md` (this skill dir) before writing any create/edit form** — it covers the schema-first pattern and the traps (`orUndefined` vs required, `IsUnion` vs `IsDiscriminated`, file uploads, multi-tab forms).
 
 **Overlays** — declarative wrappers and imperative singletons; all positioned UI uses `@floating-ui/react`, never hand-rolled rect math.
 - `ToolTip` (`anchor="cursor"` default or `anchor="target"` — use instead of native `title`), `ContextMenu` (right-click) + `ActionMenu` (`appearance="outline"` for a labelled menu button), `Popover`, `PopupPanel`, `Panel`, `Dialog`, `Modal`.
@@ -90,12 +90,12 @@ Reach for these before hand-rolling. Exact props live in the source files / `exa
 // ❌ Hardcoded overlay z-index (e.g. 10001)        ✅ var(--rk-z-overlay)
 // ❌ Hardcoded hex colors                            ✅ --rk-* tokens / intent
 // ❌ px font sizes, or small/mini for prose          ✅ --rk-font-size-* tokens; class="reading" for long text
-// ❌ Per-field "required" via .refine on orUndefined ✅ see form-README.md
+// ❌ Per-field "required" via .refine on orUndefined ✅ see references/forms.md
 // ❌ Silently building a custom component when no match — ✅ ask: compose / extend react-kit / custom?
 ```
 
 ## Deep detail
 
-- **`form-README.md`** (this skill dir) — the full forms guide (`useAsyncForm`, validation flow, gotchas, larger forms).
+- **[forms guide](references/forms.md)** — the full forms guide (`useAsyncForm`, validation flow, gotchas, larger forms).
 - **`example/` gallery** in the react-kit checkout (`cd example && npm run dev`) — a live page per group (Buttons, Inputs, Overlays, Feedback, Layout, Data display, Forms, Wizard…).
 - **`src/` of the react-kit checkout** — exact prop signatures; read the component file rather than guessing.

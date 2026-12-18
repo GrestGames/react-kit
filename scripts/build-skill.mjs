@@ -3,13 +3,13 @@ import {dirname, join, relative} from "node:path";
 import {fileURLToPath} from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const skillDir = join(root, ".claude-plugin", "react-kit", "skills", "react-kit");
+const skillDir = join(root, ".agents", "skills", "react-kit");
 
 // Docs whose source of truth lives in the library source tree and are copied,
-// verbatim, into the shipped skill so installed-plugin users (who have no
+// verbatim, into the shipped skill so skill users (who have no
 // react-kit checkout) can still read them. Edit the `from` file, never the copy.
 const copies = [
-    {from: "src/form/README.md", to: "form-README.md"},
+    {from: "src/form/README.md", to: "references/forms.md"},
 ];
 
 for (const {from, to} of copies) {
