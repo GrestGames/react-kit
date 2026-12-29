@@ -11,7 +11,7 @@ export function useResponsive() {
         return () => window.removeEventListener('resize', onResize);
     }, []);
 
-    return { width, isMobile: width < MOBILE_BREAKPOINT };
+    return { width, isMobile: width <= MOBILE_BREAKPOINT };
 }
 
 export function useIsMobile(): boolean {
